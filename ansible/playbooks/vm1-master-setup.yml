@@ -30,11 +30,13 @@
           - curl
           - policycoreutils
           - openssh-server
+          - openssl
           - perl
           - dnf-utils
           - tar
           - wget
         state: present
+        allowerasing: true # minimal images ship curl-minimal, which conflicts with curl
 
     - name: Ensure SSH is enabled
       ansible.builtin.systemd:
