@@ -41,16 +41,16 @@ sudo sysctl --system
 ## 安裝 Kubernetes 套件 (所有節點)
 
 ### 1. 新增 Kubernetes Repo (pkgs.k8s.io)
-這裡以 v1.36 為例（請根據需求調整版本號）：
+這裡以 v1.38 為例（請根據需求調整版本號）：
 
 ```bash
 cat <<EOF | sudo tee /etc/yum.repos.d/kubernetes.repo
 [kubernetes]
 name=Kubernetes
-baseurl=https://pkgs.k8s.io/core:/stable:/v1.36/rpm/
+baseurl=https://pkgs.k8s.io/core:/stable:/v1.38/rpm/
 enabled=1
 gpgcheck=1
-gpgkey=https://pkgs.k8s.io/core:/stable:/v1.36/rpm/repodata/repomd.xml.key
+gpgkey=https://pkgs.k8s.io/core:/stable:/v1.38/rpm/repodata/repomd.xml.key
 exclude=kubelet kubeadm kubectl cri-tools kubernetes-cni
 EOF
 ```
@@ -110,7 +110,7 @@ cilium status --wait
 
 ## 升級既有叢集
 
-`kubeadm` 一次只能升級一個次要版本 (例如 v1.31 → v1.32)，不可直接從 v1.31 跳到 v1.36。實驗室環境建議直接重建 VM2，再以 [GitOps 平台](../../gitops/README.md) 還原所有元件。
+`kubeadm` 一次只能升級一個次要版本 (例如 v1.31 → v1.32)，不可直接從 v1.31 跳到 v1.38。實驗室環境建議直接重建 VM2，再以 [GitOps 平台](../../gitops/README.md) 還原所有元件。
 
 ## 加入 Worker Nodes
 

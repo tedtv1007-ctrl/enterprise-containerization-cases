@@ -22,7 +22,7 @@
 ### 2️⃣ 第二階段：叢集基礎建設 (Stage 2: K8S Base)
 邁向容器編排與本地開發實驗室，建立核心網路通訊。
 - [Kubernetes (Kubeadm) 叢集搭建指南](./docs/03-stage-2-kubernetes/kubeadm-install.md)
-- **核心組件**：containerd (CRI), Cilium (eBPF CNI), kubeadm v1.36
+- **核心組件**：containerd (CRI), Cilium (eBPF CNI), kubeadm v1.38
 
 ### 3️⃣ 第三階段：企業級強化 (Stage 3: Enterprise Stack)
 實踐企業級安全、觀測性與自動化運維。
@@ -102,7 +102,7 @@ git clone https://github.com/tedtv1007-ctrl/enterprise-containerization-cases.gi
 ## 🛡️ 企業級強化亮點
 - **安全掃描**：整合 Trivy 於 GitLab CI 中生成 SBOM 並阻斷高危漏洞。
 - **核心效能**：自動啟用 **TCP BBR** 與系統級優化。
-- **.NET 10 支援**：提供多階段構建 (Multi-stage) 與 Ubuntu Chiseled 最小化安全鏡像。
+- **.NET 11 支援**：提供多階段構建 (Multi-stage) 與 Ubuntu Chiseled 最小化安全鏡像。
 - **eBPF 網路**：使用 Cilium 提供 Identity-based 安全與可觀測性。
 
 ---

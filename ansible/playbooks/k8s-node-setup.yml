@@ -3,7 +3,7 @@
   hosts: k8s_cluster
   become: true
   vars:
-    k8s_version: "v1.36"
+    k8s_version: "v1.38"
     containerd_config_path: "/etc/containerd/config.toml"
   tasks:
     - name: Enterprise Security - Configure SELinux

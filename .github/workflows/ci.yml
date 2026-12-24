@@ -11,7 +11,7 @@ jobs:
   markdown-link-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Markdown Link Check
         uses: tcort/github-action-markdown-link-check@v1.1.3
         with:
@@ -23,7 +23,7 @@ jobs:
   ansible-lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install Ansible Collections
@@ -38,7 +38,7 @@ jobs:
   shellcheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run ShellCheck
         uses: ludeeus/action-shellcheck@master
         with:
@@ -50,17 +50,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - name: Create KinD Cluster (without CNI)
-        uses: helm/kind-action@v1.15.0
-        with:
-          version: "v0.33.0"
-          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
-          config: .github/kind-config.yaml
-          cluster_name: enterprise-lab
-          wait: 0s
-      - name: Install Cilium with the lab script
-        run: timeout 10m bash scripts/install-cilium.sh
+      - uses: actions/checkout@v7
+      - name: Create the lab cluster (KinD + Cilium)
+        uses: ./.github/actions/kind-lab
       - name: Verify node and pod networking
         run: |
           kubectl wait --for=condition=Ready node --all --timeout=120s
@@ -70,7 +62,7 @@ jobs:
   gitops-lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: ShellCheck GitOps scripts
         run: shellcheck gitops/bootstrap/install.sh gitops/tests/e2e.sh
       - name: Lint and render the Application chart
@@ -81,7 +73,7 @@ jobs:
       - name: Validate manifests
         run: |
           docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.8.0 \
-            -strict -summary -kubernetes-version 1.36.0 -skip CustomResourceDefinition \
+            -strict -summary -kubernetes-version 1.38.0 -skip CustomResourceDefinition \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             apps.yaml bootstrap.yaml gitops/bootstrap/root-app.yaml \
@@ -96,17 +88,9 @@ jobs:
       REPO_URL: ${{ github.event.pull_request.head.repo.clone_url || format('{0}/{1}.git', github.server_url, github.repository) }}
       TARGET_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Create KinD Cluster (without CNI)
-        uses: helm/kind-action@v1.15.0
-        with:
-          version: "v0.33.0"
-          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
-          config: .github/kind-config.yaml
-          cluster_name: enterprise-lab
-          wait: 0s
-      - name: Install Cilium
-        run: timeout 10m bash scripts/install-cilium.sh
+      - uses: actions/checkout@v7
+      - name: Create the lab cluster (KinD + Cilium)
+        uses: ./.github/actions/kind-lab
       - name: Remove the storage provisioner bundled with KinD
         run: |
           kubectl delete storageclass standard

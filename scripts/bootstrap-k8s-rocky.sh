@@ -5,7 +5,7 @@
 
 set -e
 
-K8S_VERSION="v1.36"
+K8S_VERSION="v1.38"
 
 echo "Starting K8S Bootstrap for Rocky Linux 9 / 10..."
 

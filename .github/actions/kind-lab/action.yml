@@ -1,0 +1,35 @@
+name: Create the lab cluster
+description: >-
+  Single-node KinD cluster without CNI and with Cilium installed by the lab script.
+  The node image is built from the official Kubernetes release, because KinD
+  publishes images of new versions with a delay.
+inputs:
+  kubernetes_version:
+    description: Kubernetes release, same minor version as scripts/bootstrap-k8s-rocky.sh
+    default: v1.38.0
+runs:
+  using: composite
+  steps:
+    - name: Install KinD
+      uses: helm/kind-action@v1.15.2
+      with:
+        version: "v0.33.0"
+        install_only: true
+    - name: Check that CI tests the version the lab installs
+      shell: bash
+      env:
+        VERSION: ${{ inputs.kubernetes_version }}
+      run: grep -qx "K8S_VERSION=\"${VERSION%.*}\"" scripts/bootstrap-k8s-rocky.sh
+    - name: Build node image
+      shell: bash
+      env:
+        VERSION: ${{ inputs.kubernetes_version }}
+      run: kind build node-image --type release "$VERSION" --image "lab-node:$VERSION"
+    - name: Create cluster
+      shell: bash
+      env:
+        VERSION: ${{ inputs.kubernetes_version }}
+      run: kind create cluster --name enterprise-lab --config .github/kind-config.yaml --image "lab-node:$VERSION"
+    - name: Install Cilium with the lab script
+      shell: bash
+      run: timeout 10m bash scripts/install-cilium.sh

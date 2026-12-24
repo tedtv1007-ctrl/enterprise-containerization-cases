@@ -13,7 +13,7 @@
 | 項目 | 說明 |
 |------|------|
 | **內部 CA** | Windows CA Server（Active Directory Certificate Services, AD CS） |
-| **內部開發系統** | 以 .NET 10 為主的自行開發應用程式 |
+| **內部開發系統** | 以 .NET 11 為主的自行開發應用程式 |
 | **K8S 工作負載類型** | ① 自建系統（.NET 應用）② 外部購買的商業系統 ③ 開源系統 |
 | **身份驗證基礎** | Active Directory (AD) + Windows CA |
 | **容器化策略** | .NET 應用使用 distroless/chiseled 基底鏡像，商業系統依廠商提供鏡像，開源系統使用官方 Helm Chart |
@@ -59,7 +59,7 @@
 - **首選**: Ubuntu Server 24.04 LTS
   - 原因：廣泛的企業支持、安全補丁頻繁、LTS 支援至 2034 年
   - 特點：內核安全強化（AppArmor）、cgroup v2 原生支持（K8S 1.35 已棄用 cgroup v1）
-  - .NET 相容性：.NET 10 官方支援 Ubuntu 24.04
+  - .NET 相容性：.NET 11 官方支援 Ubuntu 26.04
 
 - **備選**: Rocky Linux 9.x（RHEL 完全兼容替代）
   - 原因：完全兼容 RHEL 9，SELinux 原生支持
@@ -192,21 +192,21 @@ Kubernetes 集群本身的控制平面與數據平面。
   - 配置：Pod 級別選擇，而非全局
 
 #### 3.5 .NET 應用容器化最佳實踐
-- **基底鏡像策略** (.NET 10):
-  - **生產環境**: `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`（Ubuntu chiseled，最小攻擊面）
+- **基底鏡像策略** (.NET 11):
+  - **生產環境**: `mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled`（Ubuntu chiseled，最小攻擊面）
   - **Native AOT**：適合微服務場景，啟動快、記憶體少、鏡像更小
-  - **非 root 運行**：.NET 10 chiseled 鏡像預設以非 root 用戶運行
+  - **非 root 運行**：.NET 11 chiseled 鏡像預設以非 root 用戶運行
 
 - **多階段構建範例**:
   ```dockerfile
   # Build Stage
-  FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+  FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
   WORKDIR /src
   COPY . .
   RUN dotnet publish -c Release -o /app
 
   # Runtime Stage (chiseled = distroless equivalent)
-  FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
+  FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled
   WORKDIR /app
   COPY --from=build /app .
   EXPOSE 8080
@@ -1240,7 +1240,7 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
 11. ✅ 部署 APISIX v3.15 API 網關 (WAF + PII 遮罩 + AD LDAP 認證)
 12. ✅ 部署數據庫 (PostgreSQL 17 + CloudNativePG，或 SQL Server 2022)
 13. ✅ 部署消息隊列 (Kafka + Strimzi v0.50)
-14. ✅ 部署自建 .NET 10 應用（使用 chiseled 鏡像 + ArgoCD GitOps）
+14. ✅ 部署自建 .NET 11 應用（使用 chiseled 鏡像 + ArgoCD GitOps）
 15. ✅ 部署外部購買系統與開源系統
 
 **第四階段** (觀測性與運維):
@@ -1292,5 +1292,5 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
 **最後更新**: 2026-03-03  
 **版本資訊確認日期**: 2026-03-03（所有軟體版本已透過官方來源確認）  
 **維護者**: Enterprise K8S Architecture Research Team  
-**企業環境**: Windows CA (AD CS) + Active Directory + .NET 10 + 多類型工作負載
+**企業環境**: Windows CA (AD CS) + Active Directory + .NET 11 + 多類型工作負載
 **AI**: claude-opus-4.6 (high)
