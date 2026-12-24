@@ -29,4 +29,4 @@
 - 開發模式的 Vault 重啟後資料消失,由 `postStart` 重新設定 Kubernetes auth。
 
 ## 驗證
-CI 檢查 manifest,並在 KinD(Kubernetes 1.31 + Cilium)上從零執行 bootstrap,確認所有 Application 為 Synced / Healthy、ESO 能同步 Vault 密鑰、APISIX 取得固定 IP。
+CI 檢查 manifest,並在 KinD(+ Cilium)上從零執行 bootstrap,確認所有 Application 為 Synced / Healthy、ESO 能同步 Vault 密鑰、APISIX 取得固定 IP。

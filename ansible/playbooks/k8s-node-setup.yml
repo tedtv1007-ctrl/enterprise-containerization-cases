@@ -3,9 +3,8 @@
   hosts: k8s_cluster
   become: true
   vars:
-    k8s_version: "v1.31"
+    k8s_version: "v1.36"
     containerd_config_path: "/etc/containerd/config.toml"
-    pause_image: "registry.k8s.io/pause:3.10"
   tasks:
     - name: Enterprise Security - Configure SELinux
       ansible.posix.selinux:
@@ -61,14 +60,11 @@
         cmd: "containerd config default > {{ containerd_config_path }}"
         creates: "{{ containerd_config_path }}"
 
-    - name: Runtime Setup - Configure SystemdCgroup and Sandbox Image
+    - name: Runtime Setup - Configure SystemdCgroup
       ansible.builtin.replace:
         path: "{{ containerd_config_path }}"
-        regexp: "{{ item.regexp }}"
-        replace: "{{ item.replace }}"
-      loop:
-        - { regexp: 'SystemdCgroup = false', replace: 'SystemdCgroup = true' }
-        - { regexp: 'sandbox_image = .*', replace: 'sandbox_image = "{{ pause_image }}"' }
+        regexp: 'SystemdCgroup = false'
+        replace: 'SystemdCgroup = true'
       notify: Restart containerd
 
     - name: K8S Repo - Configure Kubernetes repository ({{ k8s_version }})

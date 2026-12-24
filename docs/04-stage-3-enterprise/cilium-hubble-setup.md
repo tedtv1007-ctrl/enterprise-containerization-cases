@@ -27,7 +27,7 @@ rm cilium-linux-${CLI_ARCH}.tar.gz{,.sha256sum}
 
 ```bash
 helm repo add cilium https://helm.cilium.io/
-helm install cilium cilium/cilium --version 1.16.1 \
+helm install cilium cilium/cilium --version 1.20.6 \
   --namespace kube-system \
   --set kubeProxyReplacement=true \
   --set k8sServiceHost=YOUR_MASTER_IP \

@@ -32,7 +32,7 @@ echo "Step 2: Deploying Cilium CNI to the cluster..."
 kubectl taint nodes --all node-role.kubernetes.io/control-plane- || true
 kubectl taint nodes --all node-role.kubernetes.io/master- || true
 
-cilium install --version 1.16.1
+cilium install --version 1.20.6
 
 # 4. Wait for Ready
 echo "Step 3: Waiting for Cilium components to be ready..."

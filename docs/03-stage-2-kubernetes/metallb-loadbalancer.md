@@ -12,7 +12,7 @@ kubectl edit configmap -n kube-system kube-proxy
 # 設定 strictARP: true
 
 # 套用安裝檔
-kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.14.8/config/manifests/metallb-native.yaml
+kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml
 ```
 
 ## 2. 配置 IP 位址池 (IPAddressPool)

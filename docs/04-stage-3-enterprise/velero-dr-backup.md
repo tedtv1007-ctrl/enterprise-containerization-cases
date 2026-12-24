@@ -28,9 +28,9 @@ services:
 
 ## 3. 安裝 Velero CLI
 ```bash
-wget https://github.com/vmware-tanzu/velero/releases/download/v1.14.0/velero-v1.14.0-linux-amd64.tar.gz
-tar -xvf velero-v1.14.0-linux-amd64.tar.gz
-sudo mv velero-v1.14.0-linux-amd64/velero /usr/local/bin/
+wget https://github.com/vmware-tanzu/velero/releases/download/v1.18.5/velero-v1.18.5-linux-amd64.tar.gz
+tar -xvf velero-v1.18.5-linux-amd64.tar.gz
+sudo mv velero-v1.18.5-linux-amd64/velero /usr/local/bin/
 ```
 
 ## 4. 部署 Velero 到 K8S
@@ -45,7 +45,7 @@ aws_secret_access_key = minioadminpassword
 ```bash
 velero install \
   --provider aws \
-  --plugins velero/velero-plugin-for-aws:v1.10.0 \
+  --plugins velero/velero-plugin-for-aws:v1.14.5 \
   --bucket velero \
   --secret-file ./credentials-velero \
   --use-node-agent \

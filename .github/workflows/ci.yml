@@ -2,7 +2,7 @@ name: Enterprise Containerization CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, claude/bold-turing-7rsfzw]
   pull_request:
     branches: [main, master]
 
@@ -54,7 +54,8 @@ jobs:
       - name: Create KinD Cluster (without CNI)
         uses: helm/kind-action@v1.15.0
         with:
-          version: "v0.24.0"
+          version: "v0.33.0"
+          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
           config: .github/kind-config.yaml
           cluster_name: enterprise-lab
           wait: 0s
@@ -80,7 +81,7 @@ jobs:
       - name: Validate manifests
         run: |
           docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.8.0 \
-            -strict -summary -kubernetes-version 1.31.0 -skip CustomResourceDefinition \
+            -strict -summary -kubernetes-version 1.36.0 -skip CustomResourceDefinition \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             apps.yaml bootstrap.yaml gitops/bootstrap/root-app.yaml \
@@ -99,7 +100,8 @@ jobs:
       - name: Create KinD Cluster (without CNI)
         uses: helm/kind-action@v1.15.0
         with:
-          version: "v0.24.0"
+          version: "v0.33.0"
+          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
           config: .github/kind-config.yaml
           cluster_name: enterprise-lab
           wait: 0s
