@@ -33,6 +33,9 @@ jobs:
         uses: ./.github/actions/kind-lab
       - name: Start installing GitLab and Harbor on VM1 with the lab playbook
         run: |
+          # The playbook turns swap off, which a container cannot do for its host
+          echo "SWAP_FILE=$(swapon --show=NAME --noheadings | head -1)" >> "$GITHUB_ENV"
+          sudo swapoff -a
           docker run -d --name vm1 --hostname vm1 --privileged --network kind --shm-size 256m \
             -v vm1-docker:/var/lib/docker -v vm1-gitlab:/var/opt/gitlab -v vm1-data:/data \
             rockylinux/rockylinux:9-ubi-init
@@ -52,6 +55,7 @@ jobs:
           timeout 40m bash -c 'until docker exec vm1 test -f /root/playbook.rc; do sleep 10; done'
           tail -30 vm1.log
           [ "$(docker exec vm1 cat /root/playbook.rc)" = 0 ]
+          [ -z "$SWAP_FILE" ] || sudo swapon "$SWAP_FILE"
           free -m
       - name: Wait for the platform
         run: |
