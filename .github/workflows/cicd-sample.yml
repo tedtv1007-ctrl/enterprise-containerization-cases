@@ -42,6 +42,8 @@ jobs:
           docker cp ansible vm1:/root/ansible
           docker exec vm1 mkdir -p /tmp/certs
           nohup docker exec vm1 bash -c '
+            # Tools that every Rocky Linux VM has, but the container image lacks
+            dnf install -y -q hostname procps-ng iproute iputils findutils diffutils which less &&
             dnf install -y -q epel-release && dnf install -y -q ansible-core git &&
             cd /root/ansible && ansible-playbook -i 127.0.0.1, -c local playbooks/vm1-master-setup.yml
             echo $? > /root/playbook.rc' > vm1.log 2>&1 &
