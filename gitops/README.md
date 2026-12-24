@@ -80,6 +80,9 @@ spec:
         property: db_pass
 ```
 
+## 範例應用
+平台就緒後,可接著部署 [CI/CD 範例應用](../samples/cicd/README.md):推送程式到 GitLab 後自動上線。
+
 ## 限制
 - **Vault 是開發模式**:資料只在記憶體,Pod 重啟後密鑰全部消失,需重新寫入。不可用於正式環境。
 - **APISIX 不使用 etcd**:路由一律以 `Ingress` 或 `ApisixRoute` 定義;直接用 Admin API 建立的路由會遺失。

@@ -1,0 +1,98 @@
+name: CI/CD sample
+
+# 以容器模擬 VM1 (GitLab + Harbor) 與 VM2 (Kubernetes),跑完整條交付流程。
+# 約需 30 分鐘,因此只在相關檔案變更時執行。
+on:
+  push:
+    branches: [main, master, claude/bold-turing-7rsfzw]
+    paths: &paths
+      - .github/actions/**
+      - .github/workflows/cicd-sample.yml
+      - ansible/playbooks/vm1-master-setup.yml
+      - gitops/**
+      - samples/cicd/**
+      - scripts/*.sh
+  pull_request:
+    branches: [main, master]
+    paths: *paths
+
+jobs:
+  cicd-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      REPO_URL: ${{ github.event.pull_request.head.repo.clone_url || format('{0}/{1}.git', github.server_url, github.repository) }}
+      TARGET_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /; free -m
+      - name: Create VM2 (KinD + Cilium)
+        uses: ./.github/actions/kind-lab
+      - name: Start installing GitLab and Harbor on VM1 with the lab playbook
+        run: |
+          docker run -d --name vm1 --hostname vm1 --privileged --network kind --shm-size 256m \
+            -v vm1-docker:/var/lib/docker -v vm1-gitlab:/var/opt/gitlab -v vm1-data:/data \
+            rockylinux/rockylinux:9-ubi-init
+          docker cp ansible vm1:/root/ansible
+          docker exec vm1 mkdir -p /tmp/certs
+          nohup docker exec vm1 bash -c '
+            dnf install -y -q epel-release && dnf install -y -q ansible-core git &&
+            cd /root/ansible && ansible-playbook -i 127.0.0.1, -c local playbooks/vm1-master-setup.yml
+            echo $? > /root/playbook.rc' > vm1.log 2>&1 &
+      - name: Install the platform on VM2
+        run: |
+          kubectl delete storageclass standard
+          kubectl delete namespace local-path-storage
+          ./gitops/bootstrap/install.sh
+      - name: Wait for VM1
+        run: |
+          timeout 40m bash -c 'until docker exec vm1 test -f /root/playbook.rc; do sleep 10; done'
+          tail -30 vm1.log
+          [ "$(docker exec vm1 cat /root/playbook.rc)" = 0 ]
+          free -m
+      - name: Wait for the platform
+        run: |
+          for app in root local-path-provisioner metallb vault external-secrets apisix monitoring; do
+            timeout 15m bash -c "until [ \"\$(kubectl -n argocd get application $app -o jsonpath='{.status.sync.status}/{.status.health.status}')\" = Synced/Healthy ]; do sleep 5; done"
+            echo "ok: $app"
+          done
+      - name: Trust the lab CA on VM2 (as deploy-vm2-k8s.ps1 does)
+        run: |
+          VM1_IP=$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' vm1)
+          echo "VM1_IP=$VM1_IP" >> "$GITHUB_ENV"
+          docker cp vm1:/etc/pki/ca-trust/source/anchors/lab-root-ca.crt .
+          docker cp lab-root-ca.crt enterprise-lab-control-plane:/usr/local/share/ca-certificates/
+          docker exec enterprise-lab-control-plane bash -c "
+            update-ca-certificates
+            echo '$VM1_IP gitlab.it205.ski.ad harbor.it205.ski.ad' >> /etc/hosts
+            systemctl restart containerd"
+          kubectl wait --for=condition=Ready node --all --timeout=120s
+      - name: Set up the sample (twice, to prove it can be re-run)
+        run: |
+          docker cp samples/cicd vm1:/root/cicd
+          for run in 1 2; do
+            echo "=== Run $run"
+            docker exec vm1 python3 /root/cicd/setup_vm1.py /root/credentials.env
+            docker cp vm1:/root/credentials.env credentials.env
+            ./samples/cicd/setup-vm2.sh credentials.env "$VM1_IP"
+          done
+          rm credentials.env
+      - name: Verify the delivery loop
+        run: ./samples/cicd/tests/e2e.sh
+      - name: Collect diagnostics
+        if: failure()
+        run: |
+          free -m; df -h /
+          tail -60 vm1.log
+          docker exec vm1 docker ps -a || true
+          docker exec vm1 gitlab-ctl status || true
+          kubectl -n argocd get applications || true
+          kubectl get pods -A -o wide || true
+          kubectl -n demo describe pods | tail -40 || true
+          kubectl -n argocd get application demo-app -o jsonpath='{.status}' || true
+          kubectl -n gitlab-runner logs deployment/gitlab-runner --tail=40 || true
+          docker exec vm1 gitlab-rails runner \
+            'Ci::Build.last(8).each { |b| puts "=== #{b.name}: #{b.status} #{b.failure_reason}"; puts b.trace.raw.to_s.last(3000) }' || true

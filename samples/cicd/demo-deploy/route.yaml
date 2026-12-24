@@ -1,0 +1,14 @@
+# /metrics 與 /healthz 不對外開放
+apiVersion: apisix.apache.org/v2
+kind: ApisixRoute
+metadata:
+  name: demo-app
+spec:
+  ingressClassName: apisix
+  http:
+    - name: web
+      match:
+        paths: ["/", "/api/*"]
+      backends:
+        - serviceName: demo-app
+          servicePort: 80

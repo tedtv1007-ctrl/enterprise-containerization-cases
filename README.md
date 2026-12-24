@@ -27,6 +27,7 @@
 ### 3️⃣ 第三階段：企業級強化 (Stage 3: Enterprise Stack)
 實踐企業級安全、觀測性與自動化運維。
 - [以 Argo CD 一次部署平台元件 (GitOps)](./gitops/README.md)
+- [CI/CD 範例應用:從推送程式到自動上線](./samples/cicd/README.md)
 - **流量治理**：APISIX API Gateway (WAF / Auth)
 - **自動化運維**：ArgoCD (GitOps), MetalLB (L4 LB)
 - **安全性 (Hardening)**：Falco (Runtime Security), Trivy (CVE Scan)
@@ -95,7 +96,7 @@ sudo dnf install -y git
 git clone https://github.com/tedtv1007-ctrl/enterprise-containerization-cases.git
 ./enterprise-containerization-cases/gitops/bootstrap/install.sh
 ```
-詳見 [GitOps 平台說明](./gitops/README.md)。
+詳見 [GitOps 平台說明](./gitops/README.md)。平台就緒後,可再部署 [CI/CD 範例應用](./samples/cicd/README.md)。
 
 ---
 

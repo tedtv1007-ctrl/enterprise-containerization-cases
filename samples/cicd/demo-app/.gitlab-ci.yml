@@ -1,0 +1,76 @@
+# 測試 → 建置並推送 → 掃描 → 更新 demo-deploy,之後由 Argo CD 部署。
+# 專案變數由 setup_vm1.py 建立:LAB_CA、HARBOR_USER、HARBOR_PASSWORD、DEPLOY_TOKEN
+stages: [test, build, scan, deploy]
+
+variables:
+  REGISTRY: harbor.it205.ski.ad
+  REPOSITORY: demo/demo-app
+  IMAGE: $REGISTRY/$REPOSITORY:$CI_COMMIT_SHORT_SHA
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+.main-only:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+test:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:11.0
+  script:
+    - dotnet test --project tests/DemoApp.Tests
+
+# .NET SDK 直接產生並推送映像,不需要 Docker 或特權模式
+build:
+  extends: .main-only
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:11.0
+  script:
+    - cp "$LAB_CA" /usr/local/share/ca-certificates/lab-ca.crt
+    - update-ca-certificates
+    - export DOTNET_CONTAINER_REGISTRY_UNAME="$HARBOR_USER" DOTNET_CONTAINER_REGISTRY_PWORD="$HARBOR_PASSWORD"
+    - >-
+      dotnet publish src/DemoApp -c Release -t:PublishContainer
+      -p:InformationalVersion="$CI_COMMIT_SHORT_SHA"
+      -p:ContainerRegistry="$REGISTRY"
+      -p:ContainerRepository="$REPOSITORY"
+      -p:ContainerImageTag="$CI_COMMIT_SHORT_SHA"
+
+# 有「已有修補版本」的 CRITICAL 漏洞時失敗,不會部署
+scan:
+  extends: .main-only
+  stage: scan
+  image:
+    name: aquasec/trivy:0.77.0
+    entrypoint: [""]
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - cat "$LAB_CA" >> /etc/ssl/certs/ca-certificates.crt
+    - export TRIVY_USERNAME="$HARBOR_USER" TRIVY_PASSWORD="$HARBOR_PASSWORD"
+    - trivy image --quiet --format cyclonedx --output sbom.json "$IMAGE"
+    - trivy image --quiet --ignore-unfixed --severity HIGH,CRITICAL "$IMAGE"
+    - trivy image --quiet --ignore-unfixed --severity CRITICAL --exit-code 1 "$IMAGE"
+  artifacts:
+    when: always
+    paths: [sbom.json]
+    expire_in: 1 week
+
+# 只修改部署設定的映像標籤;CI 沒有叢集權限
+deploy:
+  extends: .main-only
+  stage: deploy
+  image:
+    name: alpine/git:2.52.0
+    entrypoint: [""]
+  resource_group: demo-deploy
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - export GIT_SSL_CAINFO="$LAB_CA"
+    - rm -rf demo-deploy
+    - git clone --depth 1 "https://ci:${DEPLOY_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_NAMESPACE}/demo-deploy.git"
+    - cd demo-deploy
+    - 'sed -i "s/^\( *newTag:\).*/\1 \"$CI_COMMIT_SHORT_SHA\"/" kustomization.yaml'
+    - if git diff --quiet; then echo "Already deployed."; exit 0; fi
+    - git -c user.name="demo-app CI" -c user.email="ci@gitlab.it205.ski.ad" commit -am "Deploy demo-app $CI_COMMIT_SHORT_SHA"
+    - git push origin HEAD

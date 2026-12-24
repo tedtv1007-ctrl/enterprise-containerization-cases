@@ -63,13 +63,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: ShellCheck GitOps scripts
-        run: shellcheck gitops/bootstrap/install.sh gitops/tests/e2e.sh
+      - name: ShellCheck GitOps and sample scripts
+        run: shellcheck gitops/bootstrap/install.sh gitops/tests/e2e.sh samples/cicd/setup-vm2.sh samples/cicd/tests/e2e.sh
       - name: Lint and render the Application chart
         run: |
           helm lint --strict gitops/apps
           helm template platform-apps gitops/apps > apps.yaml
           kubectl kustomize gitops/bootstrap > bootstrap.yaml
+          kubectl kustomize samples/cicd/demo-deploy > demo-app.yaml
       - name: Validate manifests
         run: |
           docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.8.0 \
@@ -77,7 +78,8 @@ jobs:
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             apps.yaml bootstrap.yaml gitops/bootstrap/root-app.yaml \
-            gitops/platform/metallb/config gitops/platform/external-secrets/config
+            gitops/platform/metallb/config gitops/platform/external-secrets/config \
+            demo-app.yaml samples/cicd/argocd
 
   # 6. 在 KinD 上從零部署整個平台
   gitops-e2e:
