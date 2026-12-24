@@ -24,7 +24,7 @@ metadata:
   namespace: metallb-system
 spec:
   addresses:
-  - 192.168.1.200-192.168.1.250 # 根據你的內網環境調整
+  - 192.168.250.200-192.168.250.250 # 根據你的內網環境調整
 ---
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement

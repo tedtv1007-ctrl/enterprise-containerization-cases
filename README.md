@@ -44,7 +44,7 @@
 
 | 節點角色 | 承載核心服務 | 配置 (Lab) | IP 位址 (預設) |
 | :--- | :--- | :--- | :--- |
-| **Mgmt Node** | GitLab, Harbor | 4 vCPU, 4GB RAM | `192.168.250.10` |
+| **Mgmt Node** | GitLab, Harbor | 4 vCPU, 8GB RAM (Min 3GB) | `192.168.250.10` |
 | **K8S Node** | Control Plane + Node | 4 vCPU, 4GB RAM (Min 3GB) | `192.168.250.20` |
 
 ---

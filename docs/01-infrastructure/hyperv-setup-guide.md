@@ -4,7 +4,7 @@
 
 ### 1. 調整全域配置 (選配)
 本專案所有的實驗室設定（IP、密碼、硬體規格）都集中在一個檔案，方便您快速調整：
-- **路徑**: [scripts/lab-config.json](file:///D:/tedtv_github/enterprise-containerization-cases/scripts/lab-config.json)
+- **路徑**: [scripts/lab-config.json](../../scripts/lab-config.json)
 - **可調整內容**: 預設密碼、VM 記憶體大小、IP 網段等。
 
 ---
@@ -53,7 +53,7 @@ graph TD
    > [!NOTE]
    > 首次執行需輸入一次密碼 `admin123` 以建立 SSH 金鑰連線，之後將全自動執行。
 
-2. **部署 VM2 服務 (K8S 元件)**：
+2. **部署 VM2 服務 (K8S 元件)**：請在 VM1 完成後執行，腳本會從 VM1 取得 Root CA 並安裝到 VM2，讓 containerd 能從 Harbor 拉取映像。
    ```powershell
    .\scripts\deploy-vm2-k8s.ps1
    ```
@@ -69,7 +69,7 @@ graph TD
 ## 4. 虛擬機規格配置 (自動設定)
 
 *   **作業系統**: Rocky Linux 9 (Generic Cloud Image)
-*   **記憶體**: 4GB (啟動與最大值)，確保服務運行順暢。
+*   **記憶體**: VM1 8GB、VM2 4GB (啟動與最大值)，建議 Windows 主機至少 16GB。
 *   **處理器**: 4 vCPUs
 *   **Secure Boot**: 已關閉 (Cloud Image 相容性需求)。
 
@@ -93,7 +93,7 @@ sudo kubeadm init --pod-network-cidr=10.244.0.0/16
 
 ## ⚙️ 實驗室全局配置 (lab-config.json)
 
-本專案所有的 IP、網段、虛擬機規格、帳號與密碼，皆統一於 [scripts/lab-config.json](file:///D:/tedtv_github/enterprise-containerization-cases/scripts/lab-config.json) 進行設定。
+本專案所有的 IP、網段、虛擬機規格、帳號與密碼，皆統一於 [scripts/lab-config.json](../../scripts/lab-config.json) 進行設定。
 
 > [!TIP]
 > **在開始佈署前，您可以先編輯此 JSON 檔**，來自定義您的環境（例如更改預設密碼 `admin123`）。
