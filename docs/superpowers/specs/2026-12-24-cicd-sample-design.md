@@ -29,4 +29,4 @@
 GitLab 與 Harbor 都使用 VM1 的 80/443,Harbor 會安裝失敗。改由 GitLab 內建的 nginx 接收 443,再依網域轉送到 Harbor 的 8443,對外網址不變。
 
 ## 驗證
-CI 以 Rocky Linux 9 容器模擬 VM1,用正式的 playbook 安裝 GitLab 與 Harbor,再以 KinD 模擬 VM2,跑完「推送 → 上線 → 修改 → 再上線」。Hyper-V 與 Windows 端的 PowerShell 需實機驗證。
+CI 以 Rocky Linux 9 容器模擬 VM1,用正式的 playbook 安裝 GitLab 與 Harbor,再以 KinD 模擬 VM2,跑完「推送 → 上線 → 修改 → 再上線」,並確認測試失敗或含嚴重漏洞的版本不會上線、手動修改叢集會被還原。Hyper-V 與 Windows 端的 PowerShell 需實機驗證。
