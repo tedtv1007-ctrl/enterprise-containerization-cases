@@ -4,7 +4,7 @@ name: CI/CD sample
 # 約需 30 分鐘,因此只在相關檔案變更時執行。
 on:
   push:
-    branches: [main, master, claude/bold-turing-7rsfzw]
+    branches: [main, master]
     paths: &paths
       - .github/actions/**
       - .github/workflows/cicd-sample.yml
