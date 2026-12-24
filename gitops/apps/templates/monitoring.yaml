@@ -1,0 +1,10 @@
+{{- if .Values.monitoring.enabled }}
+{{- include "platform.application" (dict
+  "root" .
+  "app" .Values.monitoring
+  "name" "monitoring"
+  "namespace" "monitoring"
+  "repo" "https://prometheus-community.github.io/helm-charts"
+  "chart" "kube-prometheus-stack"
+) }}
+{{- end }}

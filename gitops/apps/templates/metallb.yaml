@@ -1,0 +1,18 @@
+{{- if .Values.metallb.enabled }}
+{{- /* MetalLB 啟動後會自行寫入 CRD 的 caBundle,不視為差異 */}}
+{{- $ignore := list (dict
+  "group" "apiextensions.k8s.io"
+  "kind" "CustomResourceDefinition"
+  "jsonPointers" (list "/spec/conversion/webhook/clientConfig/caBundle")
+) }}
+{{- include "platform.application" (dict
+  "root" .
+  "app" .Values.metallb
+  "name" "metallb"
+  "namespace" "metallb-system"
+  "repo" "https://metallb.github.io/metallb"
+  "chart" "metallb"
+  "config" true
+  "ignoreDifferences" $ignore
+) }}
+{{- end }}

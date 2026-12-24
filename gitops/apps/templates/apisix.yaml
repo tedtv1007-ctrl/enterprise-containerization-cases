@@ -1,0 +1,10 @@
+{{- if .Values.apisix.enabled }}
+{{- include "platform.application" (dict
+  "root" .
+  "app" .Values.apisix
+  "name" "apisix"
+  "namespace" "apisix"
+  "repo" "https://apache.github.io/apisix-helm-chart"
+  "chart" "apisix"
+) }}
+{{- end }}

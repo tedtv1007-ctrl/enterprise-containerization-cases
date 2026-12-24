@@ -1,5 +1,7 @@
 # Prometheus + Grafana 企業級監控與告警指南 (Rocky Linux 10)
 
+> 本實驗室已用 [GitOps 平台](../../gitops/README.md) 自動安裝此元件，以下為手動安裝的說明。
+
 本指南說明如何在 Kubernetes 叢集中部署 Prometheus Stack (kube-prometheus-stack)，實現全方位的基礎設施監控、日誌分析與告警通知。
 
 ## 1. 為什麼選擇 Prometheus Stack？

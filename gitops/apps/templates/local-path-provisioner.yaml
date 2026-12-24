@@ -1,0 +1,10 @@
+{{- if .Values.localPathProvisioner.enabled }}
+{{- include "platform.application" (dict
+  "root" .
+  "app" .Values.localPathProvisioner
+  "name" "local-path-provisioner"
+  "namespace" "local-path-storage"
+  "repo" "https://github.com/rancher/local-path-provisioner.git"
+  "path" "deploy/chart/local-path-provisioner"
+) }}
+{{- end }}

@@ -26,6 +26,7 @@
 
 ### 3️⃣ 第三階段：企業級強化 (Stage 3: Enterprise Stack)
 實踐企業級安全、觀測性與自動化運維。
+- [以 Argo CD 一次部署平台元件 (GitOps)](./gitops/README.md)
 - **流量治理**：APISIX API Gateway (WAF / Auth)
 - **自動化運維**：ArgoCD (GitOps), MetalLB (L4 LB)
 - **安全性 (Hardening)**：Falco (Runtime Security), Trivy (CVE Scan)
@@ -45,7 +46,7 @@
 | 節點角色 | 承載核心服務 | 配置 (Lab) | IP 位址 (預設) |
 | :--- | :--- | :--- | :--- |
 | **Mgmt Node** | GitLab, Harbor | 4 vCPU, 8GB RAM (Min 3GB) | `192.168.250.10` |
-| **K8S Node** | Control Plane + Node | 4 vCPU, 4GB RAM (Min 3GB) | `192.168.250.20` |
+| **K8S Node** | Control Plane + Node | 4 vCPU, 12GB RAM (Min 3GB) | `192.168.250.20` |
 
 ---
 
@@ -87,6 +88,14 @@ sudo chown $(id -u):$(id -g) $HOME/.kube/config
 # 3. 部署 Cilium 網路 (一鍵腳本)
 ./install-cilium.sh
 ```
+
+### 4. 部署平台元件 (於 VM2，需 12GB RAM)
+```bash
+sudo dnf install -y git
+git clone https://github.com/tedtv1007-ctrl/enterprise-containerization-cases.git
+./enterprise-containerization-cases/gitops/bootstrap/install.sh
+```
+詳見 [GitOps 平台說明](./gitops/README.md)。
 
 ---
 

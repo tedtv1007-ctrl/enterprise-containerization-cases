@@ -69,7 +69,7 @@ graph TD
 ## 4. 虛擬機規格配置 (自動設定)
 
 *   **作業系統**: Rocky Linux 9 (Generic Cloud Image)
-*   **記憶體**: VM1 8GB、VM2 4GB (啟動與最大值)，建議 Windows 主機至少 16GB。
+*   **記憶體**: VM1 8GB、VM2 12GB (啟動與最大值)，建議 Windows 主機至少 24GB。若不安裝第三階段平台，VM2 可降為 4GB。
 *   **處理器**: 4 vCPUs
 *   **Secure Boot**: 已關閉 (Cloud Image 相容性需求)。
 

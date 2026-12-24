@@ -1,0 +1,10 @@
+{{- if .Values.vault.enabled }}
+{{- include "platform.application" (dict
+  "root" .
+  "app" .Values.vault
+  "name" "vault"
+  "namespace" "vault"
+  "repo" "https://helm.releases.hashicorp.com"
+  "chart" "vault"
+) }}
+{{- end }}
