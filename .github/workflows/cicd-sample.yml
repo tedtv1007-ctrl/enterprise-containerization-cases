@@ -37,7 +37,8 @@ jobs:
           echo "SWAP_FILE=$(swapon --show=NAME --noheadings | head -1)" >> "$GITHUB_ENV"
           sudo swapoff -a
           docker run -d --name vm1 --hostname vm1 --privileged --network kind --shm-size 256m \
-            -v vm1-docker:/var/lib/docker -v vm1-gitlab:/var/opt/gitlab -v vm1-data:/data \
+            -v vm1-docker:/var/lib/docker -v vm1-containerd:/var/lib/containerd \
+            -v vm1-gitlab:/var/opt/gitlab -v vm1-data:/data \
             rockylinux/rockylinux:9-ubi-init
           docker cp ansible vm1:/root/ansible
           docker exec vm1 mkdir -p /tmp/certs
