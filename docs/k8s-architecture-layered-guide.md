@@ -31,20 +31,22 @@
 ---
 
 ## 📋 目錄
-1. [底層基礎設施層](#1️⃣-底層基礎設施層-infrastructure-layer)
-2. [Kubernetes 核心層](#2️⃣-kubernetes-核心層-kubernetes-core-layer)
-3. [容器運行時層](#3️⃣-容器運行時層-container-runtime-layer)
-4. [網路與安全層](#4️⃣-網路與安全層-network--security-layer)
-5. [存儲與數據層](#5️⃣-存儲與數據層-storage--data-layer)
-6. [應用編排層](#6️⃣-應用編排層-application-orchestration-layer)
-7. [觀測與監控層](#7️⃣-觀測與監控層-observability--monitoring-layer)
-8. [日誌與審計層](#8️⃣-日誌與審計層-logging--audit-layer)
-9. [身份與存取控制層](#9️⃣-身份與存取控制層-iam--access-control-layer)
-10. [API 網關與入口層](#🔟-api-網關與入口層-api-gateway--ingress-layer)
-11. [持續集成與部署層](#1️⃣1️⃣-持續集成與部署層-cicd-layer)
-12. [備份與災難復原層](#1️⃣2️⃣-備份與災難復原層-backup--disaster-recovery-layer)
+1. [底層基礎設施層](#layer-1)
+2. [Kubernetes 核心層](#layer-2)
+3. [容器運行時層](#layer-3)
+4. [網路與安全層](#layer-4)
+5. [存儲與數據層](#layer-5)
+6. [應用編排層](#layer-6)
+7. [觀測與監控層](#layer-7)
+8. [日誌與審計層](#layer-8)
+9. [身份與存取控制層](#layer-9)
+10. [API 網關與入口層](#layer-10)
+11. [持續集成與部署層](#layer-11)
+12. [備份與災難復原層](#layer-12)
 
 ---
+
+<a id="layer-1"></a>
 
 ## 1️⃣ 底層基礎設施層 (Infrastructure Layer)
 
@@ -87,6 +89,8 @@
 
 ---
 
+<a id="layer-2"></a>
+
 ## 2️⃣ Kubernetes 核心層 (Kubernetes Core Layer)
 
 ### 定義
@@ -124,6 +128,8 @@ Kubernetes 集群本身的控制平面與數據平面。
   - 特點：最小化 OS 攻擊面、容器化友好
 
 ---
+
+<a id="layer-3"></a>
 
 ## 3️⃣ 容器運行時層 (Container Runtime Layer)
 
@@ -215,6 +221,8 @@ Kubernetes 集群本身的控制平面與數據平面。
 
 ---
 
+<a id="layer-4"></a>
+
 ## 4️⃣ 網路與安全層 (Network & Security Layer)
 
 ### 定義
@@ -282,6 +290,8 @@ Kubernetes 集群本身的控制平面與數據平面。
   - 支援基於 Pod Identity 的速率限制
 
 ---
+
+<a id="layer-5"></a>
 
 ## 5️⃣ 存儲與數據層 (Storage & Data Layer)
 
@@ -391,6 +401,8 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
 
 ---
 
+<a id="layer-6"></a>
+
 ## 6️⃣ 應用編排層 (Application Orchestration Layer)
 
 ### 定義
@@ -436,6 +448,8 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
   - 示例：CloudNativePG (PostgreSQL Operator)、Strimzi (Kafka Operator)
 
 ---
+
+<a id="layer-7"></a>
 
 ## 7️⃣ 觀測與監控層 (Observability & Monitoring Layer)
 
@@ -568,6 +582,8 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
 
 ---
 
+<a id="layer-8"></a>
+
 ## 8️⃣ 日誌與審計層 (Logging & Audit Layer)
 
 ### 定義
@@ -638,6 +654,8 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
   - 驗證備份可恢復性
 
 ---
+
+<a id="layer-9"></a>
 
 ## 9️⃣ 身份與存取控制層 (IAM & Access Control Layer)
 
@@ -801,6 +819,8 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
 
 ---
 
+<a id="layer-10"></a>
+
 ## 🔟 API 網關與入口層 (API Gateway & Ingress Layer)
 
 ### 定義
@@ -959,6 +979,8 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
 
 ---
 
+<a id="layer-11"></a>
+
 ## 1️⃣1️⃣ 持續集成與部署層 (CI/CD Layer)
 
 ### 定義
@@ -1061,6 +1083,8 @@ Kubernetes 中的持久化數據、數據庫、分布式存儲管理。
   ```
 
 ---
+
+<a id="layer-12"></a>
 
 ## 1️⃣2️⃣ 備份與災難復原層 (Backup & Disaster Recovery Layer)
 
