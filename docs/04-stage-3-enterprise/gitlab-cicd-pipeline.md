@@ -87,20 +87,20 @@ update_gitops_job:
     - git push origin main
 ```
 
-## 4. 企業級 .NET 9 安全 Dockerfile 實踐
+## 4. 企業級 .NET 11 安全 Dockerfile 實踐
 
 依照 `devops` 技能的最佳實踐，自建 .NET 應用應採用 **Multi-stage** 構建與 **Ubuntu Chiseled** 最小化鏡像，並以 **非 root 用戶** 運行：
 
 ```dockerfile
-# Stage 1: Build (.NET 9 SDK)
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+# Stage 1: Build (.NET 11 SDK)
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY . .
 RUN dotnet publish -c Release -o /app
 
 # Stage 2: Runtime (Ubuntu Chiseled - 最小攻擊面)
-# .NET 9 Chiseled 鏡像預設以 app 用戶 (ID 1654) 運行，具備極高安全性
-FROM mcr.microsoft.com/dotnet/aspnet:9.0-noble-chiseled
+# .NET 11 Chiseled 鏡像預設以 app 用戶 (ID 1654) 運行，具備極高安全性
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled
 WORKDIR /app
 COPY --from=build /app .
 EXPOSE 8080

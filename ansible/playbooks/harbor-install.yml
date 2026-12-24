@@ -3,7 +3,7 @@
   hosts: mgmt_node
   become: true
   vars:
-    harbor_version: "v2.11.0"
+    harbor_version: "v2.15.5"
     harbor_install_dir: "/opt/harbor"
 
   tasks:

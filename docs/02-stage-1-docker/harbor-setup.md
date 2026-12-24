@@ -17,7 +17,7 @@
 
 ### 下載離線安裝包 (推薦)
 ```bash
-export HARBOR_VERSION=v2.11.0
+export HARBOR_VERSION=v2.15.5
 wget https://github.com/goharbor/harbor/releases/download/${HARBOR_VERSION}/harbor-offline-installer-${HARBOR_VERSION}.tgz
 tar xvzf harbor-offline-installer-${HARBOR_VERSION}.tgz
 cd harbor
@@ -38,8 +38,8 @@ vi harbor.yml
 
 ### 執行安裝腳本
 ```bash
-# 同時安裝 Trivy 安全掃描與 Helm Chart 倉庫功能
-sudo ./install.sh --with-trivy --with-chartmuseum
+# 同時安裝 Trivy 安全掃描 (Helm Chart 可直接以 OCI 格式存放，不需額外元件)
+sudo ./install.sh --with-trivy
 ```
 
 ## 4. 登入與使用

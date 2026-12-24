@@ -8,7 +8,7 @@
 ### 1. 安裝 KinD 二進位檔
 ```bash
 # 下載並安裝 KinD (amd64)
-curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
 chmod +x ./kind
 sudo mv ./kind /usr/local/bin/kind
 ```

@@ -5,6 +5,8 @@
 
 set -e
 
+K8S_VERSION="v1.38"
+
 echo "Starting K8S Bootstrap for Rocky Linux 9 / 10..."
 
 # 1. Environment Check
@@ -18,6 +20,17 @@ fi
 if [[ $EUID -ne 0 ]]; then
    echo "This script must be run as root (or with sudo)"
    exit 1
+fi
+
+# Re-running on an initialized node must not jump kubelet to another minor version:
+# kubeadm only supports upgrading one minor version at a time.
+if [ -f /etc/kubernetes/kubelet.conf ]; then
+    INSTALLED_VERSION=$(kubelet --version | grep -oE 'v[0-9]+\.[0-9]+' || true)
+    if [ "$INSTALLED_VERSION" != "$K8S_VERSION" ]; then
+        echo "ERROR: This node already runs Kubernetes ${INSTALLED_VERSION:-(unknown)}, this script installs $K8S_VERSION."
+        echo "Rebuild the VM, or upgrade one minor version at a time with 'kubeadm upgrade'."
+        exit 1
+    fi
 fi
 
 # 2. Disable Swap (Required for K8S)
@@ -59,10 +72,10 @@ echo "[4/6] Installing kubeadm, kubelet, kubectl & network tools..."
 cat <<EOF | sudo tee /etc/yum.repos.d/kubernetes.repo
 [kubernetes]
 name=Kubernetes
-baseurl=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/
+baseurl=https://pkgs.k8s.io/core:/stable:/${K8S_VERSION}/rpm/
 enabled=1
 gpgcheck=1
-gpgkey=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/repodata/repomd.xml.key
+gpgkey=https://pkgs.k8s.io/core:/stable:/${K8S_VERSION}/rpm/repodata/repomd.xml.key
 EOF
 
 # Install K8S tools + conntrack (Mandatory for K8S networking)
