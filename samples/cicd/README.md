@@ -27,7 +27,7 @@ git push → 測試 → 建置並推送 Harbor → Trivy 掃描 → 更新 demo-
 
 第一次流程需要幾分鐘,完成前 `demo-app` 的 Pod 會顯示 `ImagePullBackOff`,屬正常現象。完成後開啟 `http://192.168.250.200`。
 
-腳本可重複執行:權杖會換新,GitLab 內已有的程式碼不會被覆寫。權杖約一年到期,到期前重跑即可。
+腳本可重複執行(需等執行中的流程結束):權杖會換新,GitLab 內已有的程式碼不會被覆寫。權杖約一年到期,到期前重跑即可。
 
 ## 試著改版
 1. 在 GitLab 開啟 `demo/demo-app`,修改 `src/DemoApp/Program.cs` 的標題並提交到 `main`。

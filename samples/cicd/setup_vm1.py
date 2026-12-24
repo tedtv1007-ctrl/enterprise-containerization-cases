@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Prepare GitLab and Harbor on VM1 for the CI/CD sample.
 
-Run as root on VM1. Safe to re-run: tokens are replaced, code already in GitLab is kept.
+Run as root on VM1. Safe to re-run while no pipeline runs: tokens are
+replaced, code already in GitLab is kept.
 Writes the credentials that setup-vm2.sh needs to the given file (mode 0600).
 
 Usage: setup_vm1.py <output-file>
@@ -80,6 +81,14 @@ def ensure_project(gitlab, group_id, name, **settings):
             "name": name, "path": name, "namespace_id": group_id,
             "visibility": "private", "default_branch": "main", **settings})
     return project["id"]
+
+
+def require_no_running_jobs(gitlab):
+    """Replacing the accounts would break a running pipeline."""
+    path = quote(f"{GROUP}/demo-app")
+    if gitlab("GET", f"/projects/{path}/jobs?scope[]=running", ok_missing=True):
+        sys.exit(f"ERROR: A pipeline is running. Wait for it (or cancel it), then try again: "
+                 f"{GITLAB}/{GROUP}/demo-app/-/pipelines")
 
 
 def push_initial_code(gitlab, project_id, folder):
@@ -163,18 +172,20 @@ def main():
         sys.exit(f"ERROR: No CA certificate matches {CA_GLOB}. Run deploy-vm1-services.ps1 first.")
     ca_bundle = "".join(pathlib.Path(f).read_text().strip() + "\n" for f in ca_files)
 
-    print("[1/4] Preparing the Harbor project and robot accounts...")
-    password = pathlib.Path(HARBOR_PASSWORD_FILE).read_text().strip()
-    basic = base64.b64encode(f"admin:{password}".encode()).decode()
-    harbor = Api(HARBOR + "/api/v2.0", {"Authorization": f"Basic {basic}"})
-    if not harbor("GET", f"/projects?name={HARBOR_PROJECT}"):
-        harbor("POST", "/projects", {"project_name": HARBOR_PROJECT, "metadata": {"public": "false"}})
-    push_user, push_password = replace_robot(harbor, "ci", ["pull", "push"])
-    pull_user, pull_password = replace_robot(harbor, "k8s", ["pull"])
-
-    print("[2/4] Creating a temporary GitLab admin token (takes about a minute)...")
+    print("[1/4] Creating a temporary GitLab admin token (takes about a minute)...")
     gitlab = Api(GITLAB + "/api/v4", {"PRIVATE-TOKEN": gitlab_admin_token()})
     try:
+        require_no_running_jobs(gitlab)
+
+        print("[2/4] Preparing the Harbor project and robot accounts...")
+        password = pathlib.Path(HARBOR_PASSWORD_FILE).read_text().strip()
+        basic = base64.b64encode(f"admin:{password}".encode()).decode()
+        harbor = Api(HARBOR + "/api/v2.0", {"Authorization": f"Basic {basic}"})
+        if not harbor("GET", f"/projects?name={HARBOR_PROJECT}"):
+            harbor("POST", "/projects", {"project_name": HARBOR_PROJECT, "metadata": {"public": "false"}})
+        push_user, push_password = replace_robot(harbor, "ci", ["pull", "push"])
+        pull_user, pull_password = replace_robot(harbor, "k8s", ["pull"])
+
         print("[3/4] Preparing the GitLab projects, tokens and runner...")
         group = gitlab("GET", f"/groups/{GROUP}", ok_missing=True) or gitlab(
             "POST", "/groups", {"name": GROUP, "path": GROUP, "visibility": "private"})

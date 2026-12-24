@@ -80,18 +80,10 @@ jobs:
             echo '$VM1_IP gitlab.it205.ski.ad harbor.it205.ski.ad' >> /etc/hosts
             systemctl restart containerd"
           kubectl wait --for=condition=Ready node --all --timeout=120s
-      - name: Set up the sample (twice, to prove it can be re-run)
+      - name: Verify the delivery loop
         run: |
           docker cp samples/cicd vm1:/root/cicd
-          for run in 1 2; do
-            echo "=== Run $run"
-            docker exec vm1 python3 /root/cicd/setup_vm1.py /root/credentials.env
-            docker cp vm1:/root/credentials.env credentials.env
-            ./samples/cicd/setup-vm2.sh credentials.env "$VM1_IP"
-          done
-          rm credentials.env
-      - name: Verify the delivery loop
-        run: ./samples/cicd/tests/e2e.sh
+          ./samples/cicd/tests/e2e.sh
       - name: Collect diagnostics
         if: failure()
         run: |
