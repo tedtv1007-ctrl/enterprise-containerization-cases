@@ -9,13 +9,13 @@
 $ConfigPath = "$PSScriptRoot\lab-config.json"
 if (!(Test-Path $ConfigPath)) { Write-Error "Configuration file not found: $ConfigPath"; exit }
 $Config = Get-Content $ConfigPath | ConvertFrom-Json
+. "$PSScriptRoot\lab-common.ps1"
 
 $TargetVM = $Config.VMs | Where-Object { $_.Role -eq "Management" }
 if (!$TargetVM) { Write-Error "Target VM with Role 'Management' not found in config."; exit }
 
 $VM_IP = $TargetVM.IP
 $SSH_USER = $Config.Credentials.DefaultUser
-$SSH_PASS = $Config.Credentials.DefaultPass
 
 $AnsibleSrcDir = "$PSScriptRoot\../ansible"
 $RemoteTmpDir = "/home/$SSH_USER/ansible-deploy"
@@ -31,32 +31,17 @@ ssh-keygen -R $VM_IP 2>$null | Out-Null
 $SSH_OPTS = @("-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null")
 
 # 1. Provide warning regarding company certificates
-$certFiles = Get-ChildItem -Path "$AnsibleSrcDir\certs" -File
+$certFiles = Get-ChildItem -Path "$AnsibleSrcDir\certs" -File | Where-Object { $_.Name -ne ".gitkeep" }
 if ($certFiles.Count -eq 0) {
     Write-Host "`n[INFO] No company certificates found in ansible/certs/. The deployment will automatically generate Self-Signed certificates for testing.`n" -ForegroundColor Yellow
 } else {
     Write-Host "`n[INFO] Found certificates in ansible/certs/. These will be injected into the services.`n" -ForegroundColor Green
 }
 
-# Ensure sshpass is available (Windows does not have sshpass, so we'll instruct the user)
 Write-Host "This script utilizes native Windows OpenSSH."
 
 # 1.5 Setup SSH Key authentication
-$PubKeyFile = "$HOME\.ssh\id_rsa.pub"
-if (-not (Test-Path "$HOME\.ssh\id_rsa")) {
-    Write-Host "Generating SSH Key for passwordless login..." -ForegroundColor Cyan
-    ssh-keygen -t rsa -b 4096 -N '""' -f "$HOME\.ssh\id_rsa" | Out-Null
-}
-
-$PubKey = (Get-Content $PubKeyFile -Raw).Trim()
-Write-Host "`n[ACTION REQUIRED] Setting up passwordless login." -ForegroundColor Yellow
-Write-Host "Please type the password " -NoNewline
-Write-Host "'$SSH_PASS'" -ForegroundColor Green -NoNewline
-Write-Host " ONE LAST TIME." -ForegroundColor Yellow
-
-ssh -t $SSH_OPTS $SSH_USER@$VM_IP "mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo '$PubKey' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
-
-Write-Host "`nPasswordless SSH configured successfully! Moving to automation...`n" -ForegroundColor Green
+Initialize-LabSshLogin -User $SSH_USER -IP $VM_IP -SshOptions $SSH_OPTS
 
 # 2. Cleanup and Create remote directory (in HOME, not /tmp)
 Write-Host "Step 1: Preparing remote directory..."
@@ -81,6 +66,11 @@ Write-Host "This process will take 10-15 minutes. DO NOT close this window.`n" -
 # Execute playbook locally on the node (now 100% builtin dependencies)
 $ansibleCmd = "cd $RemoteTmpDir/ansible && sudo ansible-playbook -i 127.0.0.1, -c local playbooks/vm1-master-setup.yml"
 ssh $SSH_OPTS -t $SSH_USER@$VM_IP $ansibleCmd
+$DeployFailed = ($LASTEXITCODE -ne 0)
+
+# 6. Do not leave copies of the private keys behind
+ssh $SSH_OPTS -t $SSH_USER@$VM_IP "sudo rm -rf /tmp/certs $RemoteTmpDir"
+if ($DeployFailed) { Write-Error "Ansible deployment failed on $VM_IP. See the output above."; exit 1 }
 
 Write-Host "`n==========================================================" -ForegroundColor Cyan
 Write-Host " Deployment Completed!" -ForegroundColor Cyan
@@ -89,4 +79,4 @@ Write-Host "Please update your Windows Host file (C:\Windows\System32\drivers\et
 Write-Host "$VM_IP gitlab.it205.ski.ad harbor.it205.ski.ad" -ForegroundColor Yellow
 Write-Host "`nYou can then access:"
 Write-Host "- GitLab: https://gitlab.it205.ski.ad  (Root Default Password: <Check VM /etc/gitlab/initial_root_password>)"
-Write-Host "- Harbor: https://harbor.it205.ski.ad  (Default User: admin / Harbor12345)"
+Write-Host "- Harbor: https://harbor.it205.ski.ad  (User: admin, Password: <Check VM: sudo cat /root/harbor_admin_password>)"

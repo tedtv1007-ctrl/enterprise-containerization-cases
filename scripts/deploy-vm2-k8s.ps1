@@ -8,6 +8,7 @@
 $ConfigPath = "$PSScriptRoot\lab-config.json"
 if (!(Test-Path $ConfigPath)) { Write-Error "Configuration file not found: $ConfigPath"; exit }
 $Config = Get-Content $ConfigPath | ConvertFrom-Json
+. "$PSScriptRoot\lab-common.ps1"
 
 $TargetVM = $Config.VMs | Where-Object { $_.Role -eq "K8S-Node" }
 if (!$TargetVM) { Write-Error "Target VM with Role 'K8S-Node' not found in config."; exit }
@@ -19,7 +20,6 @@ $VM_IP = $TargetVM.IP
 $MGMT_IP = $MgmtVM.IP
 $LAB_FQDNS = "gitlab.it205.ski.ad harbor.it205.ski.ad"
 $SSH_USER = $Config.Credentials.DefaultUser
-$SSH_PASS = $Config.Credentials.DefaultPass
 $BootstrapScript = "$PSScriptRoot\bootstrap-k8s-rocky.sh"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
@@ -28,6 +28,8 @@ Write-Host " Target VM: $VM_IP ($SSH_USER)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 $SSH_OPTS = @("-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null")
+
+Initialize-LabSshLogin -User $SSH_USER -IP $VM_IP -SshOptions $SSH_OPTS
 
 # 1. Upload Bootstrap Scripts
 Write-Host "Step 1: Uploading Bootstrap and Cilium scripts..." -ForegroundColor Cyan

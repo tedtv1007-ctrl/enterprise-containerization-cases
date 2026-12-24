@@ -10,3 +10,12 @@ scripts/*.iso
 # OS temporary files
 .DS_Store
 Thumbs.db
+
+# Secrets: never commit certificates, private keys or generated passwords
+ansible/certs/*
+!ansible/certs/.gitkeep
+scripts/lab-secrets.json
+*.key
+*.pem
+*.pfx
+*.p12

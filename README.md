@@ -37,7 +37,7 @@
 
 ## ⚙️ 實驗室全局配置 (Centralized Config)
 
-本專案所有的 IP、網段、虛擬機規格、帳號與密碼，皆統一於 [scripts/lab-config.json](./scripts/lab-config.json) 進行設定。在開始佈署前，建議您先檢查此設定檔以符合您的網路環境。
+本專案所有的 IP、網段、虛擬機規格與帳號，皆統一於 [scripts/lab-config.json](./scripts/lab-config.json) 進行設定。在開始佈署前，建議您先檢查此設定檔以符合您的網路環境。密碼會在佈署時隨機產生，不存放於 Git，詳見 [密碼與憑證](./docs/01-infrastructure/hyperv-setup-guide.md#密碼與憑證)。
 
 ---
 
