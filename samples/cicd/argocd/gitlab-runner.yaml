@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gitlab-runner
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gitlab-runner
+  source:
+    repoURL: https://charts.gitlab.io
+    chart: gitlab-runner
+    targetRevision: 0.96.0
+    helm:
+      valuesObject:
+        gitlabUrl: https://gitlab.it205.ski.ad/
+        certsSecretName: gitlab-ca # 由 setup-vm2.sh 建立
+        unregisterRunners: false # Runner 由 setup_vm1.py 建立與移除
+        concurrent: 2
+        rbac:
+          create: true
+        serviceAccount:
+          create: true
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+        runners:
+          secret: gitlab-runner-token # 由 setup-vm2.sh 建立
+          config: |
+            [[runners]]
+              executor = "kubernetes"
+              [runners.kubernetes]
+                namespace = "gitlab-runner"
+                image = "alpine:3"
+                privileged = false
+                allow_privilege_escalation = false
+                automount_service_account_token = false
+                poll_timeout = 600
+                cpu_request = "200m"
+                memory_request = "512Mi"
+                memory_limit = "2Gi"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

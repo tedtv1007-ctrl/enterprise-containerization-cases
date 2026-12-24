@@ -1,5 +1,7 @@
 # GitLab CI/CD 企業級自動化流程 (Commit to K8S)
 
+> 本實驗室有可直接執行的完整範例:[CI/CD 範例應用](../../samples/cicd/README.md)。它使用 .NET SDK 建置映像與非特權 Runner;本文的 Kaniko 已由上游封存,僅供理解流程。
+
 本指南示範一個完整的 CI/CD 流程：從 GitLab 程式碼提交，自動執行安全性掃描，構建鏡像並推送至私有 Harbor，最後自動部署到 Kubernetes 叢集。
 
 ## 1. 架構預覽

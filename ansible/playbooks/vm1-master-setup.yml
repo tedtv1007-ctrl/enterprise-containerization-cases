@@ -7,6 +7,9 @@
     fqdn_harbor: "harbor.it205.ski.ad"
     harbor_version: "v2.15.5"
     harbor_install_dir: "/opt/harbor"
+    # GitLab already owns ports 80 and 443, so its nginx forwards Harbor's hostname to these
+    harbor_http_port: 8088
+    harbor_https_port: 8443
     source_certs_dir: "/tmp/certs"
     # Generated on first use and kept on VM1 (mode 0600, root only)
     harbor_admin_password: "{{ lookup('ansible.builtin.password', '/root/harbor_admin_password', length=24, chars=['ascii_letters', 'digits']) }}"
@@ -27,11 +30,13 @@
           - curl
           - policycoreutils
           - openssh-server
+          - openssl
           - perl
           - dnf-utils
           - tar
           - wget
         state: present
+        allowerasing: true # minimal images ship curl-minimal, which conflicts with curl
 
     - name: Ensure SSH is enabled
       ansible.builtin.systemd:
@@ -102,6 +107,7 @@
         openssl req -x509 -new -nodes -key {{ lab_ca_dir }}/ca.key -sha256 -days 3650
         -out {{ lab_ca_dir }}/ad-cs-root-ca.crt
         -subj "/C=TW/ST=Taiwan/L=Taipei/O=IT205 Lab/CN=Local Lab Root CA"
+        -addext "keyUsage=critical,keyCertSign,cRLSign"
       args:
         creates: "{{ lab_ca_dir }}/ad-cs-root-ca.crt"
       when: lab_ca_needed
@@ -127,7 +133,7 @@
           -CA {{ lab_ca_dir }}/ad-cs-root-ca.crt \
           -CAkey {{ lab_ca_dir }}/ca.key -CAcreateserial \
           -out /etc/gitlab/ssl/{{ fqdn_gitlab }}.crt -days 3650 -sha256 \
-          -extfile <(printf "subjectAltName=DNS:{{ fqdn_gitlab }}")
+          -extfile <(printf "subjectAltName=DNS:{{ fqdn_gitlab }}\nauthorityKeyIdentifier=keyid")
       args:
         creates: "/etc/gitlab/ssl/{{ fqdn_gitlab }}.crt"
         executable: /bin/bash
@@ -156,7 +162,7 @@
           -CA {{ lab_ca_dir }}/ad-cs-root-ca.crt \
           -CAkey {{ lab_ca_dir }}/ca.key -CAcreateserial \
           -out /opt/harbor/{{ fqdn_harbor }}.crt -days 3650 -sha256 \
-          -extfile <(printf "subjectAltName=DNS:{{ fqdn_harbor }}")
+          -extfile <(printf "subjectAltName=DNS:{{ fqdn_harbor }}\nauthorityKeyIdentifier=keyid")
       args:
         creates: "/opt/harbor/{{ fqdn_harbor }}.crt"
         executable: /bin/bash
@@ -189,6 +195,12 @@
         remote_src: true
         mode: "0644"
       when: lab_ca_needed
+
+    - name: Resolve the service names on VM1 itself
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1 {{ fqdn_gitlab }} {{ fqdn_harbor }}"
+        unsafe_writes: true # /etc/hosts is a bind mount when VM1 is a container (CI)
 
     - name: Update System CA Trust
       ansible.builtin.command: update-ca-trust
@@ -223,10 +235,53 @@
         EXTERNAL_URL: "https://{{ fqdn_gitlab }}"
       when: gitlab_installed.rc != 0
 
+    - name: Publish Harbor through the GitLab nginx
+      ansible.builtin.copy:
+        dest: /etc/gitlab/nginx-harbor.conf
+        mode: "0644"
+        content: |
+          server {
+            listen 80;
+            server_name {{ fqdn_harbor }};
+            return 301 https://$host$request_uri;
+          }
+          server {
+            listen 443 ssl;
+            server_name {{ fqdn_harbor }};
+            ssl_certificate {{ harbor_install_dir }}/{{ fqdn_harbor }}.crt;
+            ssl_certificate_key {{ harbor_install_dir }}/{{ fqdn_harbor }}.key;
+            # Image layers are large: no size limit and no buffering to disk
+            client_max_body_size 0;
+            proxy_buffering off;
+            proxy_request_buffering off;
+            location / {
+              proxy_pass https://127.0.0.1:{{ harbor_https_port }};
+              proxy_http_version 1.1;
+              proxy_read_timeout 900s;
+              proxy_set_header Host $http_host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto $scheme;
+            }
+          }
+      register: harbor_proxy
+
+    - name: Configure GitLab
+      ansible.builtin.blockinfile:
+        path: /etc/gitlab/gitlab.rb
+        block: |
+          letsencrypt['enable'] = false
+          nginx['custom_nginx_config'] = "include /etc/gitlab/nginx-harbor.conf;"
+          # VM1 also runs Harbor, so keep GitLab small
+          puma['worker_processes'] = 2
+          prometheus_monitoring['enable'] = false
+      register: gitlab_config
+
     - name: Ensure GitLab is reconfigured and running
-      ansible.builtin.command: gitlab-ctl reconfigure
+      # reconfigure does not notice changes inside nginx-harbor.conf, so reload nginx as well
+      ansible.builtin.shell: gitlab-ctl reconfigure && gitlab-ctl hup nginx
       changed_when: true
-      when: gitlab_installed.rc != 0
+      when: gitlab_installed.rc != 0 or gitlab_config is changed or harbor_proxy is changed
 
     # -------------------------------------------------------------
     # 4. Harbor Installation
@@ -265,6 +320,23 @@
         replace: 'hostname: {{ fqdn_harbor }}'
       when: not harbor_config.stat.exists
 
+    - name: Configure Harbor ports
+      ansible.builtin.replace:
+        path: "{{ harbor_install_dir }}/harbor.yml"
+        regexp: '^  port: {{ item.default }}$'
+        replace: '  port: {{ item.port }}'
+      loop:
+        - {default: 80, port: "{{ harbor_http_port }}"}
+        - {default: 443, port: "{{ harbor_https_port }}"}
+      when: not harbor_config.stat.exists
+
+    - name: Configure Harbor external URL
+      ansible.builtin.replace:
+        path: "{{ harbor_install_dir }}/harbor.yml"
+        regexp: '^# external_url:.*$'
+        replace: 'external_url: https://{{ fqdn_harbor }}'
+      when: not harbor_config.stat.exists
+
     - name: Configure Harbor HTTPS Certificate
       ansible.builtin.replace:
         path: "{{ harbor_install_dir }}/harbor.yml"
@@ -295,9 +367,15 @@
       when: not harbor_config.stat.exists
       no_log: true
 
+    # Also repeats an installation that stopped halfway in an earlier run
+    - name: Check if Harbor is running
+      ansible.builtin.command: docker ps --quiet --filter name=^harbor-core$ --filter status=running
+      register: harbor_running
+      changed_when: false
+
     - name: Execute Harbor Installer
       ansible.builtin.command:
         cmd: ./install.sh --with-trivy
         chdir: "{{ harbor_install_dir }}"
       changed_when: true
-      when: not harbor_config.stat.exists
+      when: not harbor_running.stdout

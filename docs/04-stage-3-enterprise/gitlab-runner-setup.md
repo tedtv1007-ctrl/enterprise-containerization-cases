@@ -1,5 +1,7 @@
 # GitLab Runner (Kubernetes Executor) 部署指南 - 內部自建 GitLab 專用
 
+> 本實驗室有可直接執行的完整範例:[CI/CD 範例應用](../../samples/cicd/README.md)。它使用 .NET SDK 建置映像與非特權 Runner;本文的 `privileged = true` 會讓 CI 工作取得節點控制權,請避免使用。
+
 本指南說明如何在內部自建的 GitLab 環境下，於 Kubernetes (KinD 或 Kubeadm) 叢集中部署 GitLab Runner。
 
 ## 1. 前置準備 (Prerequisites)

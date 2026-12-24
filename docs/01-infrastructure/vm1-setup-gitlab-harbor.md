@@ -53,11 +53,15 @@ sudo systemctl enable --now docker
 2. 編輯 `harbor.yml` 設定檔： / Configure `harbor.yml`:
    ```yaml
    hostname: harbor.it205.ski.ad
+   external_url: https://harbor.it205.ski.ad
+   http:
+     port: 8088
    https:
-     port: 443
+     port: 8443
      certificate: /path/to/harbor.it205.ski.ad.crt
      private_key: /path/to/harbor.it205.ski.ad.key
    ```
+   GitLab 已使用 80/443，因此 Harbor 改用其他埠，再由 GitLab 的 nginx 依網域轉送（設定見 [playbook](../../ansible/playbooks/vm1-master-setup.yml) 的 `Publish Harbor through the GitLab nginx`）。 / GitLab already uses 80/443, so its nginx forwards Harbor's hostname.
 3. 執行安裝腳本： / Run installer:
 ```bash
 sudo ./prepare
