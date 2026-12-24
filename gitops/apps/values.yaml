@@ -1,0 +1,29 @@
+# 本 repo 的位址與分支。由 root Application 傳入,通常不需要在這裡修改。
+repoURL: https://github.com/tedtv1007-ctrl/enterprise-containerization-cases.git
+targetRevision: main
+
+# 各元件的開關與 chart 版本。wave 決定安裝順序,數字小的先裝。
+localPathProvisioner:
+  enabled: true
+  version: v0.0.39 # Git tag
+  wave: 0
+metallb:
+  enabled: true
+  version: 0.16.2
+  wave: 1
+vault:
+  enabled: true
+  version: 0.35.0
+  wave: 2
+externalSecrets: # 需要 vault
+  enabled: true
+  version: 2.15.0
+  wave: 3
+apisix: # 需要 metallb 提供 LoadBalancer IP
+  enabled: true
+  version: 3.1.0
+  wave: 4
+monitoring: # 最耗資源的元件,記憶體不足時可關閉;需要 localPathProvisioner
+  enabled: true
+  version: 96.9.5
+  wave: 5

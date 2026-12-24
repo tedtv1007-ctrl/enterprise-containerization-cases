@@ -1,5 +1,7 @@
 # MetalLB 本地負載均衡器配置
 
+> 本實驗室已用 [GitOps 平台](../../gitops/README.md) 自動安裝此元件，以下為手動安裝的說明。
+
 在雲端環境（如 AWS/Azure），`type: LoadBalancer` 會自動分配公網 IP。但在本地（Hyper-V/Bare Metal）環境，我們需要 MetalLB 來分配內網 IP。
 
 ## 1. 安裝 MetalLB

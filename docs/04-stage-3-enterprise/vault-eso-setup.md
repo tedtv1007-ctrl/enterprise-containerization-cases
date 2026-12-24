@@ -1,5 +1,7 @@
 # Vault + ESO 企業級機密管理實踐
 
+> 本實驗室已用 [GitOps 平台](../../gitops/README.md) 自動安裝此元件，以下為手動安裝的說明。
+
 本指南說明如何在 Kubernetes 叢集中整合 HashiCorp Vault，並利用 External Secrets Operator (ESO) 將密鑰自動同步為 K8S Native Secrets。
 
 ## 1. 為什麼選擇 Vault + ESO？
@@ -40,7 +42,7 @@ helm install external-secrets external-secrets/external-secrets \
 
 範例 `ExternalSecret`：
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: my-app-db-password

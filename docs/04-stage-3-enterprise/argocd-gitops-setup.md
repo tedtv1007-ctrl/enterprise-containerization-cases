@@ -1,5 +1,7 @@
 # Argo CD GitOps 實戰指南
 
+> 本實驗室已用 [GitOps 平台](../../gitops/README.md) 自動安裝此元件，以下為手動安裝的說明。
+
 本指南介紹如何在 Kubernetes 中部署 Argo CD，並實現「以 Git 為唯一事實來源」的自動化部署流程。
 
 ## 1. GitOps 核心理念

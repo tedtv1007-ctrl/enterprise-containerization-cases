@@ -1,0 +1,7 @@
+speaker:
+  # kubeadm 會替 control-plane 節點加上 exclude-from-external-load-balancers 標籤。
+  # 單節點叢集必須忽略它,否則沒有節點會宣告 LoadBalancer IP。
+  ignoreExcludeLB: true
+# 只使用 L2 模式,不需要 BGP (FRR)
+frrk8s:
+  enabled: false

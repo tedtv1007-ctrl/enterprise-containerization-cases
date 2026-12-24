@@ -64,3 +64,60 @@ jobs:
         run: |
           kubectl wait --for=condition=Ready node --all --timeout=120s
           kubectl -n kube-system rollout status deployment/coredns --timeout=120s
+
+  # 5. 檢查 GitOps manifests
+  gitops-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck GitOps scripts
+        run: shellcheck gitops/bootstrap/install.sh gitops/tests/e2e.sh
+      - name: Lint and render the Application chart
+        run: |
+          helm lint --strict gitops/apps
+          helm template platform-apps gitops/apps > apps.yaml
+          kubectl kustomize gitops/bootstrap > bootstrap.yaml
+      - name: Validate manifests
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.8.0 \
+            -strict -summary -kubernetes-version 1.31.0 -skip CustomResourceDefinition \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            apps.yaml bootstrap.yaml gitops/bootstrap/root-app.yaml \
+            gitops/platform/metallb/config gitops/platform/external-secrets/config
+
+  # 6. 在 KinD 上從零部署整個平台
+  gitops-e2e:
+    needs: gitops-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      REPO_URL: ${{ github.event.pull_request.head.repo.clone_url || format('{0}/{1}.git', github.server_url, github.repository) }}
+      TARGET_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create KinD Cluster (without CNI)
+        uses: helm/kind-action@v1.15.0
+        with:
+          version: "v0.24.0"
+          config: .github/kind-config.yaml
+          cluster_name: enterprise-lab
+          wait: 0s
+      - name: Install Cilium
+        run: timeout 10m bash scripts/install-cilium.sh
+      - name: Remove the storage provisioner bundled with KinD
+        run: |
+          kubectl delete storageclass standard
+          kubectl delete namespace local-path-storage
+      - name: Bootstrap the platform
+        run: ./gitops/bootstrap/install.sh
+      - name: Verify the platform
+        run: ./gitops/tests/e2e.sh
+      - name: Collect diagnostics
+        if: failure()
+        run: |
+          kubectl -n argocd get applications -o wide
+          kubectl get pods -A -o wide
+          kubectl -n argocd get applications -o json | jq '.items[] | {name: .metadata.name, conditions: .status.conditions, op: .status.operationState.message, unhealthy: [.status.resources[]? | select(.status != "Synced" or (.health.status // "Healthy") != "Healthy")]}'
+          kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -40
+          free -m

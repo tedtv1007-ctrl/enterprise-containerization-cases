@@ -1,0 +1,33 @@
+# 單節點實驗室用的縮減設定
+fullnameOverride: monitoring
+alertmanager:
+  enabled: false
+# kubeadm 預設只讓這些元件監聽 127.0.0.1,Prometheus 抓不到
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {memory: 1536Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 10Gi
+grafana:
+  admin:
+    existingSecret: grafana-admin # 由 bootstrap 產生
+    userKey: admin-user
+    passwordKey: admin-password
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}

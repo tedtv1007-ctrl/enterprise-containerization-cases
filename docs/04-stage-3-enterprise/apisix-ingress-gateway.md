@@ -1,5 +1,7 @@
 # APISIX Ingress Gateway 部署指南
 
+> 本實驗室已用 [GitOps 平台](../../gitops/README.md) 自動安裝此元件，以下為手動安裝的說明。
+
 本指南說明如何在 Kubernetes 叢集中部署 Apache APISIX，以此作為北向（North-South）流量的唯一入口與 API Gateway。
 
 ## 1. 為什麼選擇 APISIX？

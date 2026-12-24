@@ -1,0 +1,31 @@
+# install.sh 會以 REPO_URL / TARGET_REVISION 取代 __...__
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  source:
+    repoURL: __REPO_URL__
+    targetRevision: "__TARGET_REVISION__"
+    path: gitops/apps
+    helm:
+      valuesObject:
+        repoURL: __REPO_URL__
+        targetRevision: "__TARGET_REVISION__"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

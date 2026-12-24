@@ -1,0 +1,24 @@
+# API-driven standalone 模式:路由由 Ingress Controller 推送並存在記憶體,不需要 etcd。
+apisix:
+  deployment:
+    role: traditional
+    role_traditional:
+      config_provider: yaml
+  admin:
+    credentials:
+      secretName: apisix-admin-credentials # 由 bootstrap 產生
+etcd:
+  enabled: false
+externalEtcd:
+  user: ""
+service:
+  type: LoadBalancer
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.250.200
+ingress-controller:
+  enabled: true
+  config:
+    provider:
+      type: apisix-standalone
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
