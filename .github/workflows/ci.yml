@@ -2,7 +2,7 @@ name: Enterprise Containerization CI
 
 on:
   push:
-    branches: [main, master, claude/bold-turing-7rsfzw]
+    branches: [main, master]
   pull_request:
     branches: [main, master]
 
