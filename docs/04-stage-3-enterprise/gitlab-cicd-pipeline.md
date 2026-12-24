@@ -46,6 +46,7 @@ build_job:
       --context "${CI_PROJECT_DIR}"
       --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
       --destination "${IMAGE_NAME}:${IMAGE_TAG}"
+
 # --- 階段二：安全性掃描與 SBOM 生成 ---
 security_scan:
   stage: scan
@@ -68,6 +69,24 @@ security_scan:
       - sbom.json
     expire_in: 1 week
 
+# --- 階段三：更新 GitOps 倉庫 ---
+update_gitops_job:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git curl
+  script:
+    - git clone https://git-bot:$GITOPS_TOKEN@gitlab.example.com/devops/gitops-repo.git
+    - cd gitops-repo
+    # 使用 sed 更新 values.yaml 中的 image tag
+    - sed -i "s/tag:.*/tag: $IMAGE_TAG/" values.yaml
+    - git config user.name "GitLab CI Bot"
+    - git config user.email "ci-bot@example.com"
+    - git add .
+    - git commit -m "feat: update image to $IMAGE_TAG [skip ci]"
+    - git push origin main
+```
+
 ## 4. 企業級 .NET 9 安全 Dockerfile 實踐
 
 依照 `devops` 技能的最佳實踐，自建 .NET 應用應採用 **Multi-stage** 構建與 **Ubuntu Chiseled** 最小化鏡像，並以 **非 root 用戶** 運行：
@@ -89,26 +108,6 @@ ENTRYPOINT ["dotnet", "MyApp.dll"]
 ```
 
 ## 5. 關鍵技術點
-
-# --- 階段三：更新 GitOps 倉庫 ---
-update_gitops_job:
-  stage: deploy
-  image: alpine:latest
-  before_script:
-    - apk add --no-cache git curl
-  script:
-    - git clone https://git-bot:$GITOPS_TOKEN@gitlab.example.com/devops/gitops-repo.git
-    - cd gitops-repo
-    # 使用 sed 更新 values.yaml 中的 image tag
-    - sed -i "s/tag:.*/tag: $IMAGE_TAG/" values.yaml
-    - git config user.name "GitLab CI Bot"
-    - git config user.email "ci-bot@example.com"
-    - git add .
-    - git commit -m "feat: update image to $IMAGE_TAG [skip ci]"
-    - git push origin main
-```
-
-## 4. 關鍵技術點
 - **無特權構建 (Kaniko)**: 取代了不安全的 DinD，讓 K8S Runner 可以在不需要 root 權限的情況下構建 Docker 鏡像。
 - **GitOps 分離**: CI 只負責產生 Image 並更新配置庫 (Config Repo)，CD 由 Argo CD 負責主動拉取，實現真正的職責分離。
 - **ImagePullSecrets**: 確保 K8S 叢集已配置 Harbor 的存取權限 (參考 Harbor 指南)。

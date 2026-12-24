@@ -1,22 +1,18 @@
 #!/bin/bash
 # enterprise-containerization-cases/scripts/bootstrap-k8s-rocky.sh
-# Purpose: Automate K8S node preparation and kubeadm init for Rocky Linux 10.1
+# Purpose: Automate K8S node preparation and kubeadm init for Rocky Linux 9 / 10
 # Author: Milk (AI Assistant)
 
 set -e
 
-echo "Starting K8S Bootstrap for Rocky Linux 10.1..."
+echo "Starting K8S Bootstrap for Rocky Linux 9 / 10..."
 
 # 1. Environment Check
 echo "[0/6] Checking Environment..."
-OS_VERSION=$(grep "VERSION_ID" /etc/os-release | cut -d'=' -f2 | tr -d '"')
-if [[ "$OS_VERSION" != "10.1" ]]; then
-    echo "Warning: This script is optimized for Rocky Linux 10.1. Detected version: $OS_VERSION"
-    read -p "Continue anyway? (y/n) " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        exit 1
-    fi
+OS_VERSION=$(grep "^VERSION_ID=" /etc/os-release | cut -d'=' -f2 | tr -d '"')
+if [[ ! "$OS_VERSION" =~ ^(9|10)(\.|$) ]]; then
+    echo "ERROR: This script supports Rocky Linux 9 and 10. Detected version: $OS_VERSION"
+    exit 1
 fi
 
 if [[ $EUID -ne 0 ]]; then
@@ -49,6 +45,7 @@ sudo sysctl --system
 
 # 3. Install Containerd (CRI)
 echo "[3/6] Installing Containerd..."
+sudo dnf install -y 'dnf-command(config-manager)'
 sudo dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
 sudo dnf install -y containerd.io
 sudo mkdir -p /etc/containerd

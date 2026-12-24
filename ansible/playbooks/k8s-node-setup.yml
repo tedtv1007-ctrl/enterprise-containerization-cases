@@ -8,7 +8,7 @@
     pause_image: "registry.k8s.io/pause:3.10"
   tasks:
     - name: Enterprise Security - Configure SELinux
-      ansible.builtin.selinux:
+      ansible.posix.selinux:
         policy: targeted
         state: permissive
 
@@ -97,7 +97,7 @@
         state: started
 
     - name: Security - Configure firewalld for K8S
-      ansible.builtin.firewalld:
+      ansible.posix.firewalld:
         port: "{{ item }}"
         permanent: true
         state: enabled
@@ -109,7 +109,7 @@
         - 10251/tcp # Scheduler
         - 10252/tcp # Controller Manager
         - 30000-32767/tcp # NodePort Services
-      ignore_errors: true
+      failed_when: false
 
   handlers:
     - name: Load modules

@@ -8,6 +8,7 @@
     harbor_version: "v2.11.0"
     harbor_install_dir: "/opt/harbor"
     source_certs_dir: "/tmp/certs"
+    lab_ca_dir: "/etc/pki/tls/private/selfsigned"
 
   tasks:
     # -------------------------------------------------------------
@@ -63,26 +64,44 @@
         path: "{{ source_certs_dir }}/ad-cs-root-ca.crt"
       register: root_ca_stat
 
+    - name: Check if Company GitLab certs exist
+      ansible.builtin.stat:
+        path: "{{ source_certs_dir }}/{{ fqdn_gitlab }}.crt"
+      register: gitlab_cert_stat
+
+    - name: Check if Company Harbor certs exist
+      ansible.builtin.stat:
+        path: "{{ source_certs_dir }}/{{ fqdn_harbor }}.crt"
+      register: harbor_cert_stat
+
+    # The lab CA signs whichever service certificate the company did not provide,
+    # even when the company Root CA itself is present.
+    - name: Decide whether a self-signed lab CA is needed
+      ansible.builtin.set_fact:
+        lab_ca_needed: "{{ not (gitlab_cert_stat.stat.exists and harbor_cert_stat.stat.exists) }}"
+
     - name: Create self-signed directory securely
       ansible.builtin.file:
-        path: "/etc/pki/tls/private/selfsigned"
+        path: "{{ lab_ca_dir }}"
         state: directory
         mode: "0700"
-      when: not root_ca_stat.stat.exists
+      when: lab_ca_needed
 
     - name: Generate Self-Signed Root CA Key
       ansible.builtin.command: >
-        openssl genrsa -out /etc/pki/tls/private/selfsigned/ca.key 4096
+        openssl genrsa -out {{ lab_ca_dir }}/ca.key 4096
       args:
-        creates: "/etc/pki/tls/private/selfsigned/ca.key"
-      when: not root_ca_stat.stat.exists
+        creates: "{{ lab_ca_dir }}/ca.key"
+      when: lab_ca_needed
 
     - name: Generate Self-Signed Root CA Cert
       ansible.builtin.command: >
-        openssl req -x509 -new -nodes -key /etc/pki/tls/private/selfsigned/ca.key -sha256 -days 3650 -out /etc/pki/tls/private/selfsigned/ad-cs-root-ca.crt -subj "/C=TW/ST=Taiwan/L=Taipei/O=IT205 Lab/CN=Local Lab Root CA"
+        openssl req -x509 -new -nodes -key {{ lab_ca_dir }}/ca.key -sha256 -days 3650
+        -out {{ lab_ca_dir }}/ad-cs-root-ca.crt
+        -subj "/C=TW/ST=Taiwan/L=Taipei/O=IT205 Lab/CN=Local Lab Root CA"
       args:
-        creates: "/etc/pki/tls/private/selfsigned/ad-cs-root-ca.crt"
-      when: not root_ca_stat.stat.exists
+        creates: "{{ lab_ca_dir }}/ad-cs-root-ca.crt"
+      when: lab_ca_needed
 
     - name: Ensure target cert directories exist
       ansible.builtin.file:
@@ -94,15 +113,18 @@
         - /opt/harbor
 
     # GitLab Certs Handling
-    - name: Check if Company GitLab certs exist
-      ansible.builtin.stat:
-        path: "{{ source_certs_dir }}/{{ fqdn_gitlab }}.crt"
-      register: gitlab_cert_stat
-
     - name: Generate Self-Signed GitLab Certs (If Missing)
       ansible.builtin.shell: |
-        openssl req -new -newkey rsa:4096 -nodes -keyout /etc/gitlab/ssl/{{ fqdn_gitlab }}.key -out /tmp/gitlab.csr -subj "/CN={{ fqdn_gitlab }}"
-        openssl x509 -req -in /tmp/gitlab.csr -CA /etc/pki/tls/private/selfsigned/ad-cs-root-ca.crt -CAkey /etc/pki/tls/private/selfsigned/ca.key -CAcreateserial -out /etc/gitlab/ssl/{{ fqdn_gitlab }}.crt -days 3650 -sha256 -extfile <(printf "subjectAltName=DNS:{{ fqdn_gitlab }}")
+        set -euo pipefail
+        openssl req -new -newkey rsa:4096 -nodes \
+          -keyout /etc/gitlab/ssl/{{ fqdn_gitlab }}.key \
+          -out /tmp/gitlab.csr \
+          -subj "/CN={{ fqdn_gitlab }}"
+        openssl x509 -req -in /tmp/gitlab.csr \
+          -CA {{ lab_ca_dir }}/ad-cs-root-ca.crt \
+          -CAkey {{ lab_ca_dir }}/ca.key -CAcreateserial \
+          -out /etc/gitlab/ssl/{{ fqdn_gitlab }}.crt -days 3650 -sha256 \
+          -extfile <(printf "subjectAltName=DNS:{{ fqdn_gitlab }}")
       args:
         creates: "/etc/gitlab/ssl/{{ fqdn_gitlab }}.crt"
         executable: /bin/bash
@@ -113,21 +135,25 @@
         src: "{{ source_certs_dir }}/{{ item }}"
         dest: "/etc/gitlab/ssl/{{ item }}"
         remote_src: true
+        mode: "{{ '0600' if item.endswith('.key') else '0644' }}"
       loop:
         - "{{ fqdn_gitlab }}.crt"
         - "{{ fqdn_gitlab }}.key"
       when: gitlab_cert_stat.stat.exists
 
     # Harbor Certs Handling
-    - name: Check if Company Harbor certs exist
-      ansible.builtin.stat:
-        path: "{{ source_certs_dir }}/{{ fqdn_harbor }}.crt"
-      register: harbor_cert_stat
-
     - name: Generate Self-Signed Harbor Certs (If Missing)
       ansible.builtin.shell: |
-        openssl req -new -newkey rsa:4096 -nodes -keyout /opt/harbor/{{ fqdn_harbor }}.key -out /tmp/harbor.csr -subj "/CN={{ fqdn_harbor }}"
-        openssl x509 -req -in /tmp/harbor.csr -CA /etc/pki/tls/private/selfsigned/ad-cs-root-ca.crt -CAkey /etc/pki/tls/private/selfsigned/ca.key -CAcreateserial -out /opt/harbor/{{ fqdn_harbor }}.crt -days 3650 -sha256 -extfile <(printf "subjectAltName=DNS:{{ fqdn_harbor }}")
+        set -euo pipefail
+        openssl req -new -newkey rsa:4096 -nodes \
+          -keyout /opt/harbor/{{ fqdn_harbor }}.key \
+          -out /tmp/harbor.csr \
+          -subj "/CN={{ fqdn_harbor }}"
+        openssl x509 -req -in /tmp/harbor.csr \
+          -CA {{ lab_ca_dir }}/ad-cs-root-ca.crt \
+          -CAkey {{ lab_ca_dir }}/ca.key -CAcreateserial \
+          -out /opt/harbor/{{ fqdn_harbor }}.crt -days 3650 -sha256 \
+          -extfile <(printf "subjectAltName=DNS:{{ fqdn_harbor }}")
       args:
         creates: "/opt/harbor/{{ fqdn_harbor }}.crt"
         executable: /bin/bash
@@ -138,6 +164,7 @@
         src: "{{ source_certs_dir }}/{{ item }}"
         dest: "/opt/harbor/{{ item }}"
         remote_src: true
+        mode: "{{ '0600' if item.endswith('.key') else '0644' }}"
       loop:
         - "{{ fqdn_harbor }}.crt"
         - "{{ fqdn_harbor }}.key"
@@ -149,22 +176,25 @@
         src: "{{ source_certs_dir }}/ad-cs-root-ca.crt"
         dest: "/etc/pki/ca-trust/source/anchors/ad-cs-root-ca.crt"
         remote_src: true
+        mode: "0644"
       when: root_ca_stat.stat.exists
 
     - name: Copy Root CA to Trust Store (From Self-Signed)
       ansible.builtin.copy:
-        src: "/etc/pki/tls/private/selfsigned/ad-cs-root-ca.crt"
-        dest: "/etc/pki/ca-trust/source/anchors/ad-cs-root-ca.crt"
+        src: "{{ lab_ca_dir }}/ad-cs-root-ca.crt"
+        dest: "/etc/pki/ca-trust/source/anchors/lab-root-ca.crt"
         remote_src: true
-      when: not root_ca_stat.stat.exists
+        mode: "0644"
+      when: lab_ca_needed
 
     - name: Update System CA Trust
       ansible.builtin.command: update-ca-trust
+      changed_when: false
 
     # -------------------------------------------------------------
     # 3. GitLab Omnibus Installation
     # -------------------------------------------------------------
-    - name: Check if GitLab is already installed
+    - name: Check if GitLab is already installed # noqa: command-instead-of-module
       ansible.builtin.command: rpm -q gitlab-ee
       register: gitlab_installed
       failed_when: false
@@ -179,6 +209,7 @@
 
     - name: Run GitLab Repo Setup Script
       ansible.builtin.command: bash /tmp/gitlab-setup.sh
+      changed_when: true
       when: gitlab_installed.rc != 0
 
     - name: Install GitLab Omnibus
@@ -191,6 +222,7 @@
 
     - name: Ensure GitLab is reconfigured and running
       ansible.builtin.command: gitlab-ctl reconfigure
+      changed_when: true
       when: gitlab_installed.rc != 0
 
     # -------------------------------------------------------------
@@ -205,6 +237,7 @@
       ansible.builtin.get_url:
         url: "https://github.com/goharbor/harbor/releases/download/{{ harbor_version }}/harbor-offline-installer-{{ harbor_version }}.tgz"
         dest: "/tmp/harbor-offline-installer.tgz"
+        mode: "0644"
       when: not harbor_config.stat.exists
 
     - name: Extract Harbor
@@ -219,6 +252,7 @@
         src: "{{ harbor_install_dir }}/harbor.yml.tmpl"
         dest: "{{ harbor_install_dir }}/harbor.yml"
         remote_src: true
+        mode: "0600"
       when: not harbor_config.stat.exists
 
     - name: Configure Harbor Hostname
@@ -246,4 +280,5 @@
       ansible.builtin.command:
         cmd: ./install.sh --with-trivy
         chdir: "{{ harbor_install_dir }}"
+      changed_when: true
       when: not harbor_config.stat.exists
