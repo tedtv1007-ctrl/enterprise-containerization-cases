@@ -8,7 +8,7 @@
 ```text
 ansible/
 ├── ansible.cfg              # Ansible 全局設定檔
-├── certs/                   # 憑證放置區 (自動化腳本會在此產生或載入憑證)
+├── certs/                   # 公司憑證放置區 (內容不會進入 Git)
 ├── inventory/
 │   └── hosts.ini            # 伺服器與 IP 對應清單
 └── playbooks/

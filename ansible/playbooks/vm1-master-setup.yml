@@ -8,6 +8,9 @@
     harbor_version: "v2.11.0"
     harbor_install_dir: "/opt/harbor"
     source_certs_dir: "/tmp/certs"
+    # Generated on first use and kept on VM1 (mode 0600, root only)
+    harbor_admin_password: "{{ lookup('ansible.builtin.password', '/root/harbor_admin_password', length=24, chars=['ascii_letters', 'digits']) }}"
+    harbor_db_password: "{{ lookup('ansible.builtin.password', '/root/harbor_db_password', length=24, chars=['ascii_letters', 'digits']) }}"
     lab_ca_dir: "/etc/pki/tls/private/selfsigned"
 
   tasks:
@@ -275,6 +278,22 @@
         regexp: '^\s{2}private_key:.*$'
         replace: '  private_key: /opt/harbor/{{ fqdn_harbor }}.key'
       when: not harbor_config.stat.exists
+
+    - name: Configure Harbor admin password
+      ansible.builtin.replace:
+        path: "{{ harbor_install_dir }}/harbor.yml"
+        regexp: '^harbor_admin_password:.*$'
+        replace: 'harbor_admin_password: {{ harbor_admin_password }}'
+      when: not harbor_config.stat.exists
+      no_log: true
+
+    - name: Configure Harbor database password
+      ansible.builtin.replace:
+        path: "{{ harbor_install_dir }}/harbor.yml"
+        regexp: '^(database:\n(?:  #.*\n)*)  password:.*$'
+        replace: '\1  password: {{ harbor_db_password }}'
+      when: not harbor_config.stat.exists
+      no_log: true
 
     - name: Execute Harbor Installer
       ansible.builtin.command:

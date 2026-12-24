@@ -3,9 +3,9 @@
 本指南說明如何在 Windows 10/11 專業版或伺服器版上，利用 Hyper-V **全自動**建立與佈署適用於本專案的虛擬機環境。
 
 ### 1. 調整全域配置 (選配)
-本專案所有的實驗室設定（IP、密碼、硬體規格）都集中在一個檔案，方便您快速調整：
+本專案所有的實驗室設定（IP、帳號、硬體規格）都集中在一個檔案，方便您快速調整：
 - **路徑**: [scripts/lab-config.json](../../scripts/lab-config.json)
-- **可調整內容**: 預設密碼、VM 記憶體大小、IP 網段等。
+- **可調整內容**: VM 記憶體大小、IP 網段等。
 
 ---
 
@@ -51,7 +51,7 @@ graph TD
    .\scripts\deploy-vm1-services.ps1
    ```
    > [!NOTE]
-   > 首次執行需輸入一次密碼 `admin123` 以建立 SSH 金鑰連線，之後將全自動執行。
+   > 新建立的 VM 已內建您的 SSH 公鑰，不需輸入密碼。較早建立的 VM 會要求輸入一次密碼。
 
 2. **部署 VM2 服務 (K8S 元件)**：請在 VM1 完成後執行，腳本會從 VM1 取得 Root CA 並安裝到 VM2，讓 containerd 能從 Harbor 拉取映像。
    ```powershell
@@ -62,9 +62,9 @@ graph TD
 
 | 服務/主機 | 存取方式 | 帳號 | 預設密碼 |
 | :--- | :--- | :--- | :--- |
-| **OS 登入** | SSH: `192.168.250.10` / `.20` | `sysadmin` | `admin123` |
+| **OS 登入** | SSH: `192.168.250.10` / `.20` | `sysadmin` | *見 Windows 主機的 `scripts/lab-secrets.json`* |
 | **GitLab** | `https://gitlab.it205.ski.ad` | `root` | *見 VM1 /etc/gitlab/initial_root_password* |
-| **Harbor** | `https://harbor.it205.ski.ad` | `admin` | `Harbor12345` |
+| **Harbor** | `https://harbor.it205.ski.ad` | `admin` | *在 VM1 執行 `sudo cat /root/harbor_admin_password`* |
 
 ## 4. 虛擬機規格配置 (自動設定)
 
@@ -93,10 +93,21 @@ sudo kubeadm init --pod-network-cidr=10.244.0.0/16
 
 ## ⚙️ 實驗室全局配置 (lab-config.json)
 
-本專案所有的 IP、網段、虛擬機規格、帳號與密碼，皆統一於 [scripts/lab-config.json](../../scripts/lab-config.json) 進行設定。
+本專案所有的 IP、網段、虛擬機規格與帳號，皆統一於 [scripts/lab-config.json](../../scripts/lab-config.json) 進行設定。
 
 > [!TIP]
-> **在開始佈署前，您可以先編輯此 JSON 檔**，來自定義您的環境（例如更改預設密碼 `admin123`）。
+> **在開始佈署前，您可以先編輯此 JSON 檔**，來自定義您的環境（例如調整記憶體或網段）。
+
+### 密碼與憑證
+
+- **VM 密碼**：首次執行 `setup-hyperv-lab.ps1` 時隨機產生，存於 `scripts/lab-secrets.json`。若想自訂，請在建立 VM 前先建立此檔：
+  ```json
+  { "UserPassword": "your-password", "RootPassword": "another-password" }
+  ```
+- **Harbor 密碼**：安裝時在 VM1 隨機產生，僅 root 可讀取。
+- **公司憑證與私鑰**：放在 `ansible/certs/`。
+- 以上檔案都已列入 `.gitignore`，請勿用 `git add -f` 強制加入。
+- **較早建立的環境**：既有的 VM 與 Harbor 不會自動更換密碼，若仍使用 `admin123` 或 `Harbor12345`，請登入後手動修改。
 
 ---
 *最後更新日期: 2026-03-13*

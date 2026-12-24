@@ -6,9 +6,7 @@
         "DnsServers": ["8.8.8.8", "1.1.1.1"]
     },
     "Credentials": {
-        "DefaultUser": "sysadmin",
-        "DefaultPass": "admin123",
-        "RootPass": "admin123"
+        "DefaultUser": "sysadmin"
     },
     "Storage": {
         "VMPath": "D:\\HypervLinux\\EnterpriseLab",

@@ -9,6 +9,7 @@
 $ConfigPath = "$PSScriptRoot\lab-config.json"
 if (!(Test-Path $ConfigPath)) { Write-Error "Configuration file not found: $ConfigPath"; exit }
 $Config = Get-Content $ConfigPath | ConvertFrom-Json
+. "$PSScriptRoot\lab-common.ps1"
 
 $SwitchName = $Config.Network.SwitchName
 $BaseVhdxPath = "$PSScriptRoot\$($Config.Storage.BaseVhdxName)"
@@ -84,6 +85,9 @@ foreach ($vm in $VMs) {
             $RAMBytes = [long]$vm.RAM
         }
 
+        $Secrets = Get-LabSecrets
+        $SshPublicKey = Get-LabSshPublicKey
+
         $VMDir = "$VMPath\$($vm.Name)"
         if (!(Test-Path $VMDir)) { New-Item -ItemType Directory -Path $VMDir | Out-Null }
         
@@ -126,11 +130,13 @@ users:
     groups: wheel
     shell: /bin/bash
     lock_passwd: false
+    ssh_authorized_keys:
+      - $SshPublicKey
 
 chpasswd:
   list: |
-    root:$($Config.Credentials.RootPass)
-    $($Config.Credentials.DefaultUser):$($Config.Credentials.DefaultPass)
+    root:$($Secrets.RootPassword)
+    $($Config.Credentials.DefaultUser):$($Secrets.UserPassword)
   expire: false
 
 ssh_pwauth: true
@@ -172,7 +178,7 @@ Set-Content -Path "$($DriveLetter):\network-config" -Value $NetworkConfig -Encod
         $hdd = Get-VMHardDiskDrive -VMName $vm.Name | Where-Object Path -match "-os.vhdx$"
         try { Set-VMBootOrder -VMName $vm.Name -FirstInOrder $hdd } catch {}
         
-        Write-Host "VM $($vm.Name) provisioned! (IP: $($vm.IP), Credentials: $($Config.Credentials.DefaultUser) / $($Config.Credentials.DefaultPass))" -ForegroundColor Green
+        Write-Host "VM $($vm.Name) provisioned! (IP: $($vm.IP), User: $($Config.Credentials.DefaultUser), Passwords: scripts\lab-secrets.json)" -ForegroundColor Green
     } else {
         Write-Host "VM $($vm.Name) already exists, skipping." -ForegroundColor Yellow
     }
