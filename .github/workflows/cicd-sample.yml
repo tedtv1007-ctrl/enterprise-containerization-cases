@@ -36,6 +36,9 @@ jobs:
           # The playbook turns swap off, which a container cannot do for its host
           echo "SWAP_FILE=$(swapon --show=NAME --noheadings | head -1)" >> "$GITHUB_ENV"
           sudo swapoff -a
+          # Ubuntu's AppArmor profile for rsyslogd also hits the one inside Harbor's log container
+          sudo aa-status | grep -i rsyslog || echo "No rsyslogd profile loaded."
+          sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.rsyslogd || true
           docker run -d --name vm1 --hostname vm1 --privileged --network kind --shm-size 256m \
             -v vm1-docker:/var/lib/docker -v vm1-containerd:/var/lib/containerd \
             -v vm1-gitlab:/var/opt/gitlab -v vm1-data:/data \
@@ -95,6 +98,8 @@ jobs:
           free -m; df -h /
           tail -60 vm1.log
           docker exec vm1 docker ps -a || true
+          docker exec vm1 docker logs --tail 20 harbor-log || true
+          sudo dmesg | grep -i 'apparmor="DENIED"' | tail -10 || true
           docker exec vm1 gitlab-ctl status || true
           kubectl -n argocd get applications || true
           kubectl get pods -A -o wide || true
