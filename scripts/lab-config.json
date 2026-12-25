@@ -17,6 +17,7 @@
             "Name": "Lab-VM1-Mgmt",
             "IP": "192.168.250.10",
             "RAM": "8GB",
+            "Disk": "80GB",
             "CPU": 4,
             "Role": "Management"
         },
@@ -24,6 +25,7 @@
             "Name": "Lab-VM2-K8S",
             "IP": "192.168.250.20",
             "RAM": "12GB",
+            "Disk": "80GB",
             "CPU": 4,
             "Role": "K8S-Node"
         }

@@ -70,20 +70,8 @@ foreach ($vm in $VMs) {
     if (!(Get-VM -Name $vm.Name -ErrorAction SilentlyContinue)) {
         Write-Host "Provisioning VM: $($vm.Name) with Cloud-Init..." -ForegroundColor Cyan
         
-        # Convert RAM string (e.g., "4GB") to Bytes for New-VM
-        $RAMBytes = 4GB # Default fallback
-        if ($vm.RAM -match "^(\d+)(KB|MB|GB|TB)$") {
-            $value = [long]$Matches[1]
-            $unit = $Matches[2]
-            switch ($unit) {
-                "KB" { $RAMBytes = $value * 1KB }
-                "MB" { $RAMBytes = $value * 1MB }
-                "GB" { $RAMBytes = $value * 1GB }
-                "TB" { $RAMBytes = $value * 1TB }
-            }
-        } elseif ($vm.RAM -as [long]) {
-            $RAMBytes = [long]$vm.RAM
-        }
+        $RAMBytes = ConvertTo-LabBytes $vm.RAM
+        $DiskBytes = ConvertTo-LabBytes $vm.Disk
 
         $Secrets = Get-LabSecrets
         $SshPublicKey = Get-LabSshPublicKey
@@ -97,6 +85,8 @@ foreach ($vm in $VMs) {
         # Copy base VHDX for OS
         if (Test-Path $OSDisk) { Remove-Item -Path $OSDisk -Force }
         Copy-Item -Path $BaseVhdxPath -Destination $OSDisk -Force
+        # The cloud image is too small for the lab; cloud-init grows the root partition on first boot
+        if ((Get-VHD -Path $OSDisk).Size -lt $DiskBytes) { Resize-VHD -Path $OSDisk -SizeBytes $DiskBytes -ErrorAction Stop }
 
         # Generate CIDATA Seed VHDX for Cloud-Init
         Write-Host "  -> Creating Cloud-Init Seed VHDX (64MB)..."
