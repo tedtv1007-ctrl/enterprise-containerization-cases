@@ -13,3 +13,7 @@ replicas:
     count: 0
   - name: argocd-notifications-controller
     count: 0
+# public.ecr.aws 會限制下載次數(429);Docker Hub 上是同一個映像
+images:
+  - name: public.ecr.aws/docker/library/redis
+    newName: docker.io/library/redis
