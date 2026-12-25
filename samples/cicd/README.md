@@ -44,7 +44,7 @@ git push → 測試 → 建置並推送 Harbor → Trivy 掃描 → 更新 demo-
 - 應用以非 root、唯讀檔案系統執行,`/metrics` 不對外開放。
 
 ## 限制
-- Vault 是開發模式,重啟後需重新寫入訊息:`kubectl -n vault exec vault-0 -- vault kv put secret/demo-app greeting="..."`。修改後需重啟應用:`kubectl -n demo rollout restart deployment/demo-app`。
+- 修改 Vault 的訊息:`kubectl -n vault exec vault-0 -- vault kv put secret/demo-app greeting="..."`,約 1 分鐘後同步。再重啟應用即可生效:`kubectl -n demo rollout restart deployment/demo-app`。
 - 平台關閉 `monitoring` 時,需從 `demo-deploy/kustomization.yaml` 移除 `service-monitor.yaml`。
 
 ## 其他語言
