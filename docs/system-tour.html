@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>容器化實驗室導覽</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#1d3038);--ink:light-dark(#13242e,#eaf3f4);--soft:light-dark(#3b525e,#a9c0c8);--line:light-dark(#a8551b,#d08a55);--hot:light-dark(#c40d6a,#ff5cad);--on:light-dark(#fff,#22000f);--grid:light-dark(#9ccfde,#1b323d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.65 Overpass,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.land{background:var(--land)}
+h1,h2,h3{font-weight:900;line-height:1.2;margin:0;text-wrap:balance}h1{font-size:clamp(32px,5vw,50px);line-height:1.08}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:42em}.lead{margin-top:12px;font-size:17px}
+.hero{padding-top:clamp(20px,3vw,40px)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 8px;border:0;padding:0}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:4px;border:2px solid var(--ink);background:var(--land);padding:6px 16px;font-weight:700}
+button[aria-pressed=true]{background:var(--ink);color:var(--land)}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#map{display:block;width:100%;height:auto}
+#map text{font-family:inherit;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round}
+#map .sea text{stroke:var(--sea)}
+#map g.st{cursor:pointer}#map g.st:focus{outline:none}#map g.st:focus-visible .ring{stroke:var(--hot);stroke-width:4}
+.panel{background:var(--land);border:2px solid var(--ink);padding:20px;align-self:center}
+.panel p{margin-top:8px}.count{color:var(--soft);font-weight:700}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#text{min-height:10.5em}
+@media(min-width:1000px){.stage{grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr)}}
+.stations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:26px 36px;margin-top:28px}
+.stations p{margin-top:4px}.stations .no{color:var(--soft)}.stations b{color:var(--hot)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px 40px;margin-top:26px}.rules p{margin-top:6px}
+ol.build{list-style:none;margin:26px 0 0;padding:0}
+.build li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 28px;padding:16px 0;border-top:2px solid var(--line)}
+.build code{font-size:14px;overflow-wrap:anywhere;color:var(--hot);font-weight:700}
+@media(min-width:760px){.build li{grid-template-columns:7em minmax(0,1.1fr) minmax(0,1.3fr)}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 48px;margin-top:24px}
+.facts ul{margin:8px 0 0;padding-left:1.2em}.facts li{margin:6px 0}
+a{color:inherit;text-underline-offset:3px}
+small{font-size:14px;color:var(--soft)}
+</style></head><body>
+<header class="band hero"><div class="in">
+<h1>改一行程式，它怎麼自己上線？</h1>
+<p class="lead">這是一套在自己電腦上運作的「迷你企業機房」。開發者只要把程式存進 GitLab，測試、打包、安全檢查和上線都會自動完成。選一個情境，跟著航線走一遍。</p>
+<div class="pick" id="pick" role="group" aria-label="情境"></div>
+<div class="stage">
+<svg id="map" role="group" aria-label="系統地圖：VM1 放 GitLab 與 Harbor,VM2 是 Kubernetes，航線顯示目前步驟"></svg>
+<div class="panel">
+<div id="text" aria-live="polite"></div>
+<div class="ctl"><button class="go" id="next">下一步</button><button id="prev">上一步</button><button id="play" aria-pressed="false">自動播放</button></div>
+</div></div>
+</div></header>
+
+<section class="band land"><div class="in">
+<h2>地圖上的每一站</h2>
+<p class="lead">兩座島是兩台虛擬機：VM1 保管程式與成品，VM2 負責執行。</p>
+<div class="stations" id="stations"></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>三條規則讓它可靠又安全</h2>
+<div class="rules">
+<div><h3>Git 說了算</h3><p>系統該長什麼樣子，全部寫在 Git 裡。Argo CD 會讓實際狀態跟上，所以每次變更都有紀錄，也能退回前一版。</p></div>
+<div><h3>建置的人沒有機房鑰匙</h3><p>自動流程沒有 Kubernetes 的登入權限，只能修改部署設定。真正動手更新的是 Argo CD，所以每次上線都會在 Git 留下紀錄。</p></div>
+<div><h3>密碼不進 Git</h3><p>安裝時隨機產生密碼與權杖，分別留在 VM1 和叢集裡。應用程式要用的密鑰放在 Vault，由叢集自動取用。</p></div>
+</div></div></section>
+
+<section class="band land"><div class="in">
+<h2>從空的電腦到能自動上線</h2>
+<p class="lead">一台 Windows 主機，依序執行這些腳本。每一步都依賴前一步。</p>
+<ol class="build" id="build"></ol>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>目前做到哪裡</h2>
+<div class="facts">
+<div><h3>已在自動測試中驗證</h3><ul>
+<li>從零安裝 Kubernetes 1.38 與整個平台，所有元件正常</li>
+<li>Vault 重啟後，密鑰還在，同步會自動恢復</li>
+<li>重跑平台安裝腳本不會改掉既有密碼</li>
+<li>在 Rocky Linux 9 容器中，用實際的安裝腳本裝好 GitLab 與 Harbor</li>
+<li>地圖上的四個情境：推送新版本會自動上線；測試沒過或有嚴重漏洞的版本不會上線；手動改動叢集會被改回來</li></ul>
+<h3 style="margin-top:20px">已在 Hyper-V 實機驗證</h3><ul>
+<li>在 Windows 11 上用專案的腳本建立兩台虛擬機，裝好整套系統</li>
+<li>推送新版本後約 3 分鐘自動上線；手動改動叢集會被改回來</li>
+<li>虛擬機重新開機後，GitLab、Harbor、Kubernetes 與範例網站會自動恢復，Vault 裡的密鑰也還在</li></ul></div>
+<div><h3>還沒驗證</h3><ul id="todo">
+<li>用修正後的腳本在 Hyper-V 上從頭重裝，全程不需手動調整</li>
+<li>Windows 重新開機後，兩台虛擬機是否會自動啟動</li></ul></div>
+<div><h3>這是實驗室，不是正式環境</h3><ul>
+<li>Kubernetes 只有一個節點，壞了就全停</li>
+<li>Vault 的解封金鑰和資料放在同一顆磁碟，而且沒有備份</li>
+<li>網站目前只有 HTTP，沒有加密</li></ul></div>
+</div>
+<p style="margin-top:28px"><small>狀態更新於 2026 年 12 月 25 日。原始碼：<a href="https://github.com/tedtv1007-ctrl/enterprise-containerization-cases">enterprise-containerization-cases</a></small></p>
+</div></section>
+<script>{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)');
+// id:[名稱， 寬版座標， 窄版座標， 做什麼， 沒有它]
+const N={
+dev:['開發者',[85,150],[62,62]],
+git:['GitLab',[315,165],[105,205],'保管程式碼與部署設定，並在有人推送時啟動自動流程。','程式散落各處，也沒有東西觸發自動化。'],
+har:['Harbor',[315,430],[290,250],'存放打包好的應用程式(容器映像),每個版本都留著。','叢集沒有地方下載新版本。'],
+run:['Runner',[650,135],[98,480],'實際動手的工人：執行測試、打包和 Trivy 漏洞掃描。不使用特權模式。','流程會排隊，但沒有人做事。'],
+argo:['Argo CD',[890,135],[295,480],'持續比對 Git 與叢集，不一致就修正。平台上的其他元件也由它安裝。','每次上線都要手動操作，時間久了沒人知道實際狀態。'],
+app:['範例應用',[775,315],[205,610],'一個小型 .NET 11 網站，顯示目前版本。同時執行兩份。','前面的流程就沒有東西可以交付。'],
+vault:['Vault',[985,300],[338,600],'密鑰保險箱。External Secrets 把密鑰同步給應用程式。','密碼只好寫進程式或設定檔。'],
+gw:['APISIX',[650,475],[92,735],'對外的唯一大門，只開放網頁與 API，固定在 192.168.250.200。','使用者連不到叢集裡的網站。'],
+prom:['Prometheus',[945,475],[305,740],'定期收集運作數據，由 Grafana 畫成圖表。','網站變慢或出錯時，只能等使用者抱怨。'],
+user:['使用者',[485,560],[205,888]]};
+// 步驟：[起點， 終點， 標題， 說明， 停住?]
+const push=['dev','git','開發者推送程式','改完標題文字，存進 GitLab 的 demo-app 專案。開發者的工作到此為止。'],
+test=['git','run','Runner 執行測試','GitLab 把工作交給 VM2 上的 Runner，先確認程式的行為沒有壞掉。'],
+build=['run','har','打包並存進 Harbor','測試通過後，.NET SDK 把程式打包成映像，以這次提交的編號命名，放進 Harbor。過程不需要 Docker。'],
+scan=['har','run','掃描已知漏洞','Trivy 檢查映像裡的每個套件，並產生一份成分清單(SBOM)供稽核。'];
+const T={
+'推送新版本':[push,test,build,scan,
+['run','git','寫下新的版本編號','流程只修改 demo-deploy 專案的一行：現在要用哪個版本。它沒有叢集的登入權限。'],
+['git','argo','Argo CD 發現變更','Argo CD 約每 3 分鐘查看一次 Git，發現要用的版本不同了。'],
+['argo','app','更新應用程式','Argo CD 要求 Kubernetes 換上新版。新的一份準備好後才關掉舊的，網站不中斷。'],
+['har','app','叢集下載新映像','Kubernetes 用只能讀取的帳號，從 Harbor 下載剛才的映像。'],
+['vault','app','取得密鑰','啟動時需要的密鑰來自 Vault，不在程式碼裡。'],
+['app','gw','接上大門','APISIX 把外面的連線轉給新版應用。監控數據的網址不對外開放。'],
+['gw','user','使用者看到新版','重新整理網頁，標題和版本編號都變了。從頭到尾沒有人手動部署。']],
+'測試沒過':[push,['git','run','測試失敗，流程停止','Runner 發現結果不符預期。後面的打包和上線都不會執行。',1],
+['app','gw','使用者沒受影響','網站繼續執行原本的版本。開發者在 GitLab 看到失敗原因，修好再推送一次。']],
+'發現嚴重漏洞':[push,test,build,['har','run','掃描擋下這個版本','映像含有嚴重(CRITICAL)且已有修補方法的漏洞，流程在這裡停止。版本編號不會更新，所以 Argo CD 什麼都不會做。',1],
+['app','gw','舊版繼續服務','有問題的映像留在 Harbor，但沒有被部署。更新有漏洞的套件後，重新推送即可。']],
+'有人偷改叢集':[['dev','app','有人直接修改叢集','有人跳過 Git，手動把應用程式從兩份改成一份。'],
+['git','argo','Argo CD 對照 Git','Argo CD 發現實際狀態和 Git 裡寫的不一樣。'],
+['argo','app','自動改回來','應用程式恢復成兩份。想要真正改變，就得修改 Git，留下紀錄。']]};
+$('stations').innerHTML=Object.values(N).filter(n=>n[3]).map(n=>`<div><h3>${n[0]}</h3><p>${n[3]}</p><p class="no"><b>沒有它：</b>${n[4]}</p></div>`).join('');
+$('build').innerHTML=[
+['Windows','建立兩台虛擬機','scripts/setup-hyperv-lab.ps1','Rocky Linux 系統、網路與登入金鑰'],
+['VM1','安裝 GitLab 與 Harbor','scripts/deploy-vm1-services.ps1','程式碼與映像的保管處'],
+['VM2','安裝 Kubernetes 與網路','scripts/deploy-vm2-k8s.ps1、kubeadm init、install-cilium.sh','可以執行容器的叢集'],
+['VM2','交給 Argo CD','gitops/bootstrap/install.sh','大門、保險箱與監控全部自動裝好'],
+['VM1 + VM2','接通交付流程','scripts/deploy-cicd-sample.ps1','地圖上的整條航線']
+].map(b=>`<li><strong>${b[0]}</strong><div><h3>${b[1]}</h3><code>${b[2]}</code></div><div>完成後得到：${b[3]}</div></li>`).join('');
+let sc='推送新版本',i=0,sel=null,timer=0,raf=0,wide=true;
+const names=Object.keys(T);
+$('pick').innerHTML=names.map((n,k)=>`<button id="s${k}">${n}</button>`).join('');
+const blob=(cx,cy,rx,ry,k)=>{const p=[];for(let a=0;a<12;a++){const t=a*Math.PI/6,c=Math.cos(t),s=Math.sin(t),w=1+.045*Math.sin(a*2.3+rx);p.push([cx+Math.sign(c)*Math.abs(c)**.55*rx*w*k,cy+Math.sign(s)*Math.abs(s)**.55*ry*w*k])}
+const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let d='M'+m(p[11],p[0]);p.forEach((q,j)=>d+=`Q${q} ${m(q,p[(j+1)%12])}`);return d+'Z'};
+const pos=k=>N[k][wide?1:2];
+const route=(a,b)=>{const[p,q]=[pos(a),pos(b)],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy),r=wide?30:24,ux=dx/l,uy=dy/l,s=[p[0]+ux*r,p[1]+uy*r],e=[q[0]-ux*(r+8),q[1]-uy*(r+8)];
+return`M${s}Q${(s[0]+e[0])/2-uy*l*.13},${(s[1]+e[1])/2+ux*l*.13} ${e}`};
+function draw(anim){
+const S=T[sc],cur=S[i],f=wide?20:16,r=wide?24:19,W=wide?1100:400,H=wide?610:930;
+const isl=wide?[[315,300,135,235,'VM1：程式與成品',315,112],[815,300,265,250,'VM2：Kubernetes 叢集',815,96]]:[[198,225,180,105,'VM1：程式與成品',225,160],[205,605,182,228,'VM2：Kubernetes 叢集',225,428]];
+let h='<defs><marker id="ar" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--hot)"/></marker></defs>';
+for(let x=100;x<W;x+=100)h+=`<path d="M${x} 0V${H}" stroke="var(--grid)"/>`;for(let y=100;y<H;y+=100)h+=`<path d="M0 ${y}H${W}" stroke="var(--grid)"/>`;
+for(const[a,b,c,d,t,x,y]of isl){h+=`<path d="${blob(a,b,c,d,1)}" fill="var(--land)" stroke="var(--line)" stroke-width="2.5"/>`;for(const k of[.95,.9])h+=`<path d="${blob(a,b,c,d,k)}" fill="none" stroke="var(--line)" opacity=".28"/>`;}
+S.slice(0,i).forEach(s=>h+=`<path d="${route(s[0],s[1])}" fill="none" stroke="var(--hot)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" opacity=".6"/>`);
+h+=`<path id="now" d="${route(cur[0],cur[1])}" fill="none" stroke="var(--hot)" stroke-width="7" stroke-linecap="round" marker-end="url(#ar)"/>`;
+for(const k in N){const[x,y]=pos(k),on=k===cur[0]||k===cur[1],sea=!N[k][3];
+h+=`<g class="st${sea?' sea':''}" data-k="${k}"${sea?'':` tabindex="0" role="button" aria-label="${N[k][0]}:查看用途"`}><circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${on?'var(--hot)':'var(--land)'}" stroke="var(--ink)" stroke-width="3"/>${sea?`<circle cx="${x}" cy="${y-r*.28}" r="${r*.26}" fill="${on?'var(--on)':'var(--ink)'}"/><path d="M${x-r*.5} ${y+r*.55}a${r*.5} ${r*.5} 0 0 1 ${r} 0z" fill="${on?'var(--on)':'var(--ink)'}"/>`:`<circle cx="${x}" cy="${y}" r="${r*.32}" fill="${on?'var(--on)':'var(--ink)'}"/>`}<text x="${x}" y="${y+r+f+1}" text-anchor="middle" font-size="${f}">${N[k][0]}</text></g>`}
+for(const[,,,,t,x,y]of isl)h+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="${f-2}" style="fill:var(--line)">${t}</text>`;
+if(cur[4]){const[x,y]=pos(cur[1]);h+=`<path d="M${x-13} ${y-13}l26 26m0-26l-26 26" stroke="var(--on)" stroke-width="7" stroke-linecap="round"/>`}
+h+=`<circle id="dot" r="${wide?11:9}" fill="var(--land)" stroke="var(--hot)" stroke-width="5"/>`;
+const m=$('map');m.setAttribute('viewBox',`0 0 ${W} ${H}`);m.innerHTML=h;
+const p=$('now'),L=p.getTotalLength(),dot=$('dot'),put=t=>{const q=p.getPointAtLength(L*t);dot.setAttribute('cx',q.x);dot.setAttribute('cy',q.y)};
+cancelAnimationFrame(raf);
+if(!anim||calm.matches)put(.55);else{const t0=performance.now(),go=t=>{const k=Math.max(0,Math.min(1,(t-t0)/1100));put(k*k*(3-2*k)*.9);if(k<1)raf=requestAnimationFrame(go)};go(t0)}
+$('text').innerHTML=sel?`<span class="count">站點說明</span><h3>${N[sel][0]}</h3><p>${N[sel][3]}</p><p><strong>沒有它：</strong>${N[sel][4]}</p>`:`<span class="count">第 ${i+1} 步，共 ${S.length} 步</span><h3>${cur[2]}</h3><p>${cur[3]}</p>`;
+$('prev').disabled=!i&&!sel;$('next').textContent=sel?'回到航線':i===S.length-1?'重新開始':'下一步';
+$('play').textContent=timer?'暫停':'自動播放';$('play').setAttribute('aria-pressed',!!timer);
+names.forEach((n,k)=>$('s'+k).setAttribute('aria-pressed',n===sc))}
+const stop=()=>{clearInterval(timer);timer=0};
+names.forEach((n,k)=>$('s'+k).onclick=()=>{stop();sc=n;i=0;sel=null;draw(1)});
+$('next').onclick=()=>{stop();if(sel)sel=null;else i=(i+1)%T[sc].length;draw(1)};
+$('prev').onclick=()=>{stop();if(sel)sel=null;else i=Math.max(0,i-1);draw(1)};
+$('play').onclick=()=>{if(timer)stop();else{sel=null;if(i===T[sc].length-1)i=0;timer=setInterval(()=>{if(i<T[sc].length-1)i++;if(i===T[sc].length-1)stop();draw(1)},4200)}draw(1)};
+const pick=e=>{const g=e.target.closest('g.st');if(!g||!N[g.dataset.k][3])return;stop();sel=g.dataset.k;draw(0);document.querySelector(`#map g[data-k=${sel}]`).focus({preventScroll:true})};
+$('map').onclick=pick;$('map').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}};
+const fit=new ResizeObserver(()=>{const w=$('map').parentNode.clientWidth>=640;if(w!==wide){wide=w;draw(0)}});
+wide=$('map').parentNode.clientWidth>=640;draw(0);fit.observe($('map').parentNode);
+}</script></body></html>
