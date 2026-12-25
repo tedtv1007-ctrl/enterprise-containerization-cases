@@ -379,3 +379,34 @@
         chdir: "{{ harbor_install_dir }}"
       changed_when: true
       when: not harbor_running.stdout
+
+    # At boot Docker starts all containers at once; those that need harbor-log's
+    # port fail when it is not ready yet, and Docker does not retry them.
+    - name: Create the Harbor boot service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/harbor.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Harbor
+          Requires=docker.service
+          After=docker.service network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          WorkingDirectory={{ harbor_install_dir }}
+          ExecStart=/usr/bin/docker compose up -d
+          Restart=on-failure
+          RestartSec=10
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Start Harbor at boot
+      ansible.builtin.systemd:
+        name: harbor
+        enabled: true
+        state: started
+        daemon_reload: true

@@ -11,6 +11,9 @@ scripts/*.iso
 .DS_Store
 Thumbs.db
 
+# ansible-lint cache
+.ansible/
+
 # Secrets: never commit certificates, private keys or generated passwords
 ansible/certs/*
 !ansible/certs/.gitkeep

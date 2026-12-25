@@ -31,6 +31,10 @@ app_ready() {
 version_is() { grep -q "\"version\":\"$1\"" <<<"$(gateway /api/info)"; }
 home_contains() { grep -q "$1" <<<"$(gateway /)"; }
 
+harbor_healthy() {
+    [ "$(vm1 curl -s -m 10 https://harbor.it205.ski.ad/api/v2.0/health | jq -r .status)" = healthy ]
+}
+
 prometheus_scrapes_app() {
     grep -q '"service":"demo-app"' <<<"$(kubectl get --raw "/api/v1/namespaces/monitoring/services/monitoring-prometheus:9090/proxy/api/v1/query?query=up%7Bnamespace%3D%22demo%22%7D%3D%3D1")"
 }
@@ -94,6 +98,10 @@ if grep -q '# HELP' <<<"$(gateway /metrics)"; then echo "FAIL: /metrics is publi
 
 echo "== The setup can be repeated"
 set_up
+
+echo "== Harbor comes back after a Docker restart, as after a reboot"
+vm1 systemctl restart docker
+retry 180 harbor_healthy
 
 echo "== A pushed change goes live"
 vm1 bash -s <<'SH'
