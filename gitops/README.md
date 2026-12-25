@@ -13,7 +13,7 @@ gitops/
 |---|---|---|---|
 | 0 | local-path-provisioner | `local-path-storage` | 預設 StorageClass |
 | 1 | MetalLB | `metallb-system` | LoadBalancer IP:`192.168.250.200-250` |
-| 2 | Vault(開發模式) | `vault` | 密鑰來源 |
+| 2 | Vault(單節點,自動解封) | `vault` | 密鑰來源 |
 | 3 | External Secrets | `external-secrets` | 將 Vault 密鑰同步為 K8S Secret |
 | 4 | APISIX | `apisix` | 入口,固定 IP `192.168.250.200` |
 | 5 | Prometheus + Grafana | `monitoring` | 監控 |
@@ -52,6 +52,15 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 ## 關閉元件
 在 [apps/values.yaml](./apps/values.yaml) 將該元件的 `enabled` 改為 `false` 並推送,Argo CD 會移除它。記憶體不足時,優先關閉 `monitoring`。
 
+## 從開發模式的 Vault 升級
+舊版的 Vault 把資料放在記憶體。Kubernetes 不允許替既有的 StatefulSet 加上磁碟,因此更新後需刪除一次,由 Argo CD 重建:
+
+```bash
+kubectl -n vault delete statefulset vault
+```
+
+舊的密鑰會消失,請先記下,重建後再寫入一次。
+
 ## 使用 Vault 密鑰
 寫入:
 
@@ -84,6 +93,6 @@ spec:
 平台就緒後,可接著部署 [CI/CD 範例應用](../samples/cicd/README.md):推送程式到 GitLab 後自動上線。
 
 ## 限制
-- **Vault 是開發模式**:資料只在記憶體,Pod 重啟後密鑰全部消失,需重新寫入。不可用於正式環境。
+- **Vault 會自動解封**:解封金鑰與資料放在同一顆磁碟(`/vault/data/init.txt`),重新開機後不需手動處理,但拿到磁碟的人就能解開。正式環境應改用 KMS 或另一個 Vault 解封。沒有備份,刪除 PVC `data-vault-0` 會遺失所有密鑰。
 - **APISIX 不使用 etcd**:路由一律以 `Ingress` 或 `ApisixRoute` 定義;直接用 Admin API 建立的路由會遺失。
 - **Cilium 與 Argo CD 本身不受 Argo CD 管理**:升級 Argo CD 時,修改 `bootstrap/kustomization.yaml` 的版本並重跑腳本。

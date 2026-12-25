@@ -26,6 +26,10 @@ secret_value_is() {
     [ "$(kubectl -n default get secret e2e -o jsonpath='{.data.value}' 2>/dev/null | base64 -d)" = "$1" ]
 }
 
+vault_value_is() {
+    [ "$(kubectl -n vault exec vault-0 -- vault kv get -field=value secret/e2e 2>/dev/null)" = "$1" ]
+}
+
 store_ready() {
     kubectl wait clustersecretstore/vault-backend --for=condition=Ready --timeout=5s >/dev/null 2>&1
 }
@@ -76,9 +80,10 @@ spec:
 YAML
 retry 60 secret_value_is first
 
-echo "== Vault auth recovers after a restart"
+echo "== Vault keeps its secrets after a restart"
 kubectl -n vault delete pod vault-0
-retry 180 kubectl -n vault exec vault-0 -- vault kv put secret/e2e value=second
+retry 180 vault_value_is first
+kubectl -n vault exec vault-0 -- vault kv put secret/e2e value=second >/dev/null
 retry 180 secret_value_is second
 retry 180 store_ready
 kubectl -n default delete externalsecret e2e

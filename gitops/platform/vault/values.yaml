@@ -1,22 +1,49 @@
-# 開發模式:資料只存在記憶體,Pod 重啟後全部消失。僅供實驗室使用。
+# 單節點,資料存在磁碟,啟動時自動解封。僅供實驗室使用:
+# 解封金鑰與資料放在同一顆磁碟,拿到磁碟的人就能解開。
+# 正式環境應改用 KMS 或另一個 Vault 自動解封(seal stanza),並啟用 TLS 與多節點。
 injector:
   enabled: false
 server:
-  dev:
-    enabled: true
-  # Root token 來自 bootstrap 產生的 Secret,覆蓋 chart 預設的 "root"
+  standalone:
+    config: |
+      ui = true
+      disable_mlock = true
+      listener "tcp" {
+        tls_disable = 1
+        address = "[::]:8200"
+        cluster_address = "[::]:8201"
+      }
+      storage "raft" {
+        path = "/vault/data"
+        node_id = "vault-0"
+      }
+  dataStorage:
+    size: 1Gi
+  # 管理用的 token 來自 bootstrap 產生的 Secret
   extraSecretEnvironmentVars:
     - envName: VAULT_TOKEN
       secretName: vault-root-token
       secretKey: token
-  extraArgs: '-dev-root-token-id="$VAULT_TOKEN"'
-  # 每次啟動都重新設定 Kubernetes auth,讓 ESO 不需要保存 token
+  # 每次啟動都執行:第一次會初始化,之後解封並補齊設定。每一步都可重複執行。
   postStart:
     - /bin/sh
     - -ec
     - |
-      until vault status >/dev/null 2>&1; do sleep 1; done
-      vault auth enable kubernetes
+      keys=/vault/data/init.txt
+      # vault status:0 已解封、2 已封存、1 尚未啟動
+      until rc=0; vault status >/dev/null 2>&1 || rc=$?; [ "$rc" != 1 ]; do sleep 1; done
+
+      if ! vault operator init -status >/dev/null; then
+        (umask 077; vault operator init -key-shares=1 -key-threshold=1 >"$keys"; sync)
+      fi
+      vault operator unseal "$(awk '/^Unseal Key 1:/ {print $NF}' "$keys")" >/dev/null
+      until vault status | grep -q '^HA Mode *active'; do sleep 1; done
+
+      vault token lookup >/dev/null 2>&1 ||
+        VAULT_TOKEN=$(awk '/^Initial Root Token:/ {print $NF}' "$keys") \
+          vault token create -id="$VAULT_TOKEN" -policy=root -orphan >/dev/null
+      vault secrets list | grep -q '^secret/' || vault secrets enable -path=secret kv-v2
+      vault auth list | grep -q '^kubernetes/' || vault auth enable kubernetes
       vault write auth/kubernetes/config kubernetes_host=https://kubernetes.default.svc
       printf 'path "secret/*" { capabilities = ["read", "list"] }' | vault policy write external-secrets -
       vault write auth/kubernetes/role/external-secrets \
