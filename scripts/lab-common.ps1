@@ -7,6 +7,13 @@
 # Generated passwords live here. The file is listed in .gitignore.
 $LabSecretsPath = Join-Path $PSScriptRoot "lab-secrets.json"
 
+function ConvertTo-LabBytes {
+    # Converts sizes from lab-config.json, such as "8GB", to bytes.
+    param ([string]$Size)
+    if ($Size -notmatch '^(\d+)(MB|GB|TB)$') { throw "Invalid size '$Size' in lab-config.json. Use a value such as 8GB." }
+    return [long]$Matches[1] * @{ MB = 1MB; GB = 1GB; TB = 1TB }[$Matches[2]]
+}
+
 function New-LabPassword {
     # 32 characters, so one random byte maps to a character without bias.
     # Look-alikes (l, o, 0, 1) are left out because it may be typed in the VM console.

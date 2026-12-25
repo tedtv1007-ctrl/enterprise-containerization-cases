@@ -41,6 +41,7 @@ ensure_secret monitoring grafana-admin \
 echo "[2/3] Installing Argo CD..."
 ensure_namespace argocd
 kubectl apply --server-side --force-conflicts -k "$BASE_DIR"
+kubectl -n argocd rollout status deployment/argocd-redis --timeout=300s
 kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
 kubectl -n argocd rollout status deployment/argocd-server --timeout=300s
 kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=300s
