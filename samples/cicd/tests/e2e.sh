@@ -105,7 +105,9 @@ git push -q origin main
 SH
 VERSION=$(vm1 git -C /root/demo-app rev-parse --short=8 HEAD)
 retry 1200 version_is "$VERSION"
-home_contains "Demo App v2"
+# Old and new pods both answer until the rolling update is done
+kubectl -n demo rollout status deployment/demo-app --timeout=180s
+retry 60 home_contains "Demo App v2"
 
 echo "== CI jobs have no access to the cluster"
 [ "$(kubectl auth can-i list pods -n demo --as=system:serviceaccount:gitlab-runner:default || true)" = no ]
