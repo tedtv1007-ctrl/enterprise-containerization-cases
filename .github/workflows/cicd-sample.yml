@@ -95,6 +95,7 @@ jobs:
           docker exec vm1 gitlab-ctl status || true
           kubectl -n argocd get applications || true
           kubectl get pods -A -o wide || true
+          kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -40 || true
           kubectl -n demo describe pods | tail -40 || true
           kubectl -n argocd get application demo-app -o jsonpath='{.status}' || true
           kubectl -n gitlab-runner logs deployment/gitlab-runner --tail=40 || true
