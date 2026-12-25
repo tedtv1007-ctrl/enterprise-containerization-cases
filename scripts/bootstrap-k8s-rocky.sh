@@ -87,8 +87,10 @@ echo "127.0.0.1 $(hostname)" | sudo tee -a /etc/hosts
 
 # 5. Firewall (Permissive for Lab, but documented)
 echo "[5/6] Adjusting Firewall..."
-sudo systemctl stop firewalld
-sudo systemctl disable firewalld
+# The Rocky cloud image comes without firewalld
+if systemctl cat firewalld.service >/dev/null 2>&1; then
+    sudo systemctl disable --now firewalld
+fi
 
 # 6. Kubeadm Init (Instructional)
 echo "[6/6] Bootstrap Complete!"
