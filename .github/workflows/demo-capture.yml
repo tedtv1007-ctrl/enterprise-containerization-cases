@@ -1,0 +1,117 @@
+name: Demo capture (temporary)
+
+on:
+  push:
+    branches: [claude/amazing-brahmagupta-rib51l]
+    paths:
+      - .github/workflows/demo-capture.yml
+      - .github/demo-capture/**
+
+jobs:
+  demo-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      REPO_URL: ${{ github.event.pull_request.head.repo.clone_url || format('{0}/{1}.git', github.server_url, github.repository) }}
+      TARGET_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /; free -m
+      - name: Create VM2 (KinD + Cilium)
+        uses: ./.github/actions/kind-lab
+      - name: Start installing GitLab and Harbor on VM1 with the lab playbook
+        run: |
+          # The playbook turns swap off, which a container cannot do for its host
+          echo "SWAP_FILE=$(swapon --show=NAME --noheadings | head -1)" >> "$GITHUB_ENV"
+          sudo swapoff -a
+          # Ubuntu's AppArmor profiles match programs inside nested containers too, and block
+          # sudo (unix-chkpwd) in Harbor's log container. Rocky Linux has no AppArmor.
+          sudo aa-teardown
+          docker run -d --name vm1 --hostname vm1 --privileged --network kind --shm-size 256m \
+            -v vm1-docker:/var/lib/docker -v vm1-containerd:/var/lib/containerd \
+            -v vm1-gitlab:/var/opt/gitlab -v vm1-data:/data \
+            rockylinux/rockylinux:9-ubi-init
+          docker cp ansible vm1:/root/ansible
+          docker exec vm1 mkdir -p /tmp/certs
+          nohup docker exec vm1 bash -c '
+            # Tools that every Rocky Linux VM has, but the container image lacks
+            dnf install -y -q hostname procps-ng iproute iputils findutils diffutils which less &&
+            dnf install -y -q epel-release && dnf install -y -q ansible-core git &&
+            cd /root/ansible && ansible-playbook -i 127.0.0.1, -c local playbooks/vm1-master-setup.yml
+            echo $? > /root/playbook.rc' > vm1.log 2>&1 &
+      - name: Install the platform on VM2
+        run: |
+          kubectl delete storageclass standard
+          kubectl delete namespace local-path-storage
+          ./gitops/bootstrap/install.sh
+      - name: Wait for VM1
+        run: |
+          timeout 40m bash -c 'until docker exec vm1 test -f /root/playbook.rc; do sleep 10; done'
+          tail -30 vm1.log
+          [ "$(docker exec vm1 cat /root/playbook.rc)" = 0 ]
+          [ -z "$SWAP_FILE" ] || sudo swapon "$SWAP_FILE"
+          free -m
+      - name: Wait for the platform
+        run: |
+          for app in root local-path-provisioner metallb vault external-secrets apisix monitoring; do
+            timeout 15m bash -c "until [ \"\$(kubectl -n argocd get application $app -o jsonpath='{.status.sync.status}/{.status.health.status}')\" = Synced/Healthy ]; do sleep 5; done"
+            echo "ok: $app"
+          done
+      - name: Trust the lab CA on VM2 (as deploy-vm2-k8s.ps1 does)
+        run: |
+          VM1_IP=$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' vm1)
+          echo "VM1_IP=$VM1_IP" >> "$GITHUB_ENV"
+          docker cp vm1:/etc/pki/ca-trust/source/anchors/lab-root-ca.crt .
+          docker cp lab-root-ca.crt enterprise-lab-control-plane:/usr/local/share/ca-certificates/
+          docker exec enterprise-lab-control-plane bash -c "
+            update-ca-certificates
+            echo '$VM1_IP gitlab.it205.ski.ad harbor.it205.ski.ad' >> /etc/hosts
+            systemctl restart containerd"
+          kubectl wait --for=condition=Ready node --all --timeout=120s
+      - name: Set up the sample
+        run: |
+          docker cp samples/cicd vm1:/root/cicd
+          docker exec vm1 python3 /root/cicd/setup_vm1.py /root/credentials.env
+          docker cp vm1:/root/credentials.env credentials.env
+          ./samples/cicd/setup-vm2.sh credentials.env "$VM1_IP"
+          rm credentials.env
+      - name: Let the browser on the runner reach the lab
+        run: |
+          echo "$VM1_IP gitlab.it205.ski.ad harbor.it205.ski.ad" | sudo tee -a /etc/hosts
+          VM2_IP=$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' enterprise-lab-control-plane)
+          sudo ip route add 192.168.250.200/32 via "$VM2_IP"
+          curl -s -m 10 -o /dev/null -w 'gateway: %{http_code}\n' http://192.168.250.200/ || {
+            kubectl -n apisix get svc; exit 1; }
+          nohup bash -c 'while true; do kubectl -n argocd port-forward svc/argocd-server 8080:443; sleep 1; done' > port-forward.log 2>&1 &
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          cd .github/demo-capture && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --silent playwright
+      - name: Run the demo and take screenshots
+        run: node .github/demo-capture/capture.mjs
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-shots
+          path: shots
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Collect diagnostics
+        if: failure()
+        run: |
+          free -m; df -h /
+          tail -60 vm1.log
+          docker exec vm1 docker ps -a || true
+          docker exec vm1 docker logs --tail 20 harbor-log || true
+          sudo dmesg | grep -i 'apparmor="DENIED"' | tail -10 || true
+          docker exec vm1 gitlab-ctl status || true
+          kubectl -n argocd get applications || true
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -40 || true
+          kubectl -n demo describe pods | tail -40 || true
+          kubectl -n argocd get application demo-app -o jsonpath='{.status}' || true
+          kubectl -n gitlab-runner logs deployment/gitlab-runner --tail=40 || true
+          docker exec vm1 gitlab-rails runner \
+            'Ci::Build.last(8).each { |b| puts "=== #{b.name}: #{b.status} #{b.failure_reason}"; puts b.trace.raw.to_s.last(3000) }' || true
