@@ -33,6 +33,7 @@
 實踐企業級安全、觀測性與自動化運維。
 - [以 Argo CD 一次部署平台元件 (GitOps)](./gitops/README.md)
 - [CI/CD 範例應用:從推送程式到自動上線](./samples/cicd/README.md)
+- [Demo 腳本(附截圖):自動掃描、部署與復原](./docs/04-stage-3-enterprise/cicd-demo-walkthrough.md)
 - [Kubernetes 強化重點](./docs/04-stage-3-enterprise/k8s-hardening.md)
 - [架構分層軟體選型指南](./docs/k8s-architecture-layered-guide.md)
 - 手動安裝參考：[MetalLB](./docs/03-stage-2-kubernetes/metallb-loadbalancer.md)、[APISIX](./docs/04-stage-3-enterprise/apisix-ingress-gateway.md)、[Argo CD](./docs/04-stage-3-enterprise/argocd-gitops-setup.md)、[Vault + ESO](./docs/04-stage-3-enterprise/vault-eso-setup.md)、[Prometheus + Grafana](./docs/04-stage-3-enterprise/prometheus-grafana-stack.md)、[GitLab CI/CD](./docs/04-stage-3-enterprise/gitlab-cicd-pipeline.md)、[GitLab Runner](./docs/04-stage-3-enterprise/gitlab-runner-setup.md)
