@@ -13,7 +13,7 @@ ansible/
 │   └── hosts.ini            # 伺服器與 IP 對應清單
 └── playbooks/
     ├── vm1-master-setup.yml # [NEW] VM1 全自動佈署 (GitLab, Harbor, SSL Trust)
-    ├── k8s-node-setup.yml   # 佈署 K8S 節點元件 (Containerd, Kubeadm, Kubelet)
+    ├── k8s-node-setup.yml   # K8S 節點元件 (Containerd, Kubeadm, Kubelet),僅供手動執行
     ├── mgmt-node-setup.yml  # (舊版) 管理節點基礎環境
     └── harbor-install.yml   # (舊版) Harbor 離線安裝包
 ```
@@ -29,7 +29,7 @@ ansible/
 ```
 
 ### 2. 佈署 VM2 (K8S 節點)
-執行以下指令，系統會自動在 VM2 內部執行 `k8s-node-setup.yml`：
+執行以下指令，系統會自動在 VM2 內部執行 [bootstrap-k8s-rocky.sh](../scripts/bootstrap-k8s-rocky.sh)（不經過 Ansible）：
 ```powershell
 .\scripts\deploy-vm2-k8s.ps1
 ```

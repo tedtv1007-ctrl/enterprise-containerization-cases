@@ -20,21 +20,27 @@
 建立穩定、安全的基礎容器運行環境與私有鏡像庫。
 - [GitLab & Harbor 自動化佈署指南](./docs/01-infrastructure/hyperv-setup-guide.md#第二階段服務部署-service-deployment)
 - [Docker CE 安裝與環境強化](./docs/02-stage-1-docker/docker-install.md)
+- 手動安裝參考：[GitLab + Harbor (VM1)](./docs/01-infrastructure/vm1-setup-gitlab-harbor.md)、[Harbor](./docs/02-stage-1-docker/harbor-setup.md)、[GitLab](./docs/04-stage-3-enterprise/gitlab-self-hosted.md)
 
 ### 2️⃣ 第二階段：叢集基礎建設 (Stage 2: K8S Base)
 邁向容器編排與本地開發實驗室，建立核心網路通訊。
 - [Kubernetes (Kubeadm) 叢集搭建指南](./docs/03-stage-2-kubernetes/kubeadm-install.md)
+- [最小可行性 K8S 實驗室 (KinD)](./docs/03-stage-2-kubernetes/mvl-k8s-lab.md)
+- [Cilium 與 Hubble](./docs/04-stage-3-enterprise/cilium-hubble-setup.md)
 - **核心組件**：containerd (CRI), Cilium (eBPF CNI), kubeadm v1.38
 
 ### 3️⃣ 第三階段：企業級強化 (Stage 3: Enterprise Stack)
 實踐企業級安全、觀測性與自動化運維。
 - [以 Argo CD 一次部署平台元件 (GitOps)](./gitops/README.md)
 - [CI/CD 範例應用:從推送程式到自動上線](./samples/cicd/README.md)
+- [Kubernetes 強化重點](./docs/04-stage-3-enterprise/k8s-hardening.md)
+- [架構分層軟體選型指南](./docs/k8s-architecture-layered-guide.md)
+- 手動安裝參考：[MetalLB](./docs/03-stage-2-kubernetes/metallb-loadbalancer.md)、[APISIX](./docs/04-stage-3-enterprise/apisix-ingress-gateway.md)、[Argo CD](./docs/04-stage-3-enterprise/argocd-gitops-setup.md)、[Vault + ESO](./docs/04-stage-3-enterprise/vault-eso-setup.md)、[Prometheus + Grafana](./docs/04-stage-3-enterprise/prometheus-grafana-stack.md)、[GitLab CI/CD](./docs/04-stage-3-enterprise/gitlab-cicd-pipeline.md)、[GitLab Runner](./docs/04-stage-3-enterprise/gitlab-runner-setup.md)
 - **流量治理**：APISIX API Gateway (WAF / Auth)
 - **自動化運維**：ArgoCD (GitOps), MetalLB (L4 LB)
-- **安全性 (Hardening)**：Falco (Runtime Security), Trivy (CVE Scan)
+- **安全性 (Hardening)**：Trivy (CVE Scan)；Falco (Runtime Security) 僅有[說明](./docs/04-stage-3-enterprise/k8s-hardening.md)，本專案不會自動安裝
 - **機密管理**：Vault + External Secrets Operator (ESO)
-- **災難復原**：Velero (DR/Backup)
+- **災難復原**：Velero (DR/Backup) 僅有[手動安裝指南](./docs/04-stage-3-enterprise/velero-dr-backup.md)，本專案不會自動安裝
 
 ---
 
