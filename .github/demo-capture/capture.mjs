@@ -61,12 +61,21 @@ const context = await browser.newContext({
   ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'en-US' });
 const page = await context.newPage();
 const failures = [];
+// GitLab's Duo panel and Harbor's scanner notice cover what the guide is about.
+// Both close buttons are at a fixed place in this window size.
+async function closePanels() {
+  if (await page.getByText('GitLab Duo Agentic Chat').first().isVisible()) await page.mouse.click(1379, 69);
+  else if (await page.getByText('The default scanner has been installed').first().isVisible()) await page.mouse.click(1418, 16);
+  else return;
+  await page.waitForTimeout(1500);
+}
 // A missing screenshot must not stop the demo itself
 async function shot(name, url, { ready, scrollTo, wait = 2500, before } = {}) {
   try {
     if (url) await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     if (ready) await page.getByText(ready).first().waitFor({ timeout: 45000 });
     await page.waitForTimeout(wait);
+    await closePanels();
     if (before) await before();
     if (scrollTo) {
       await page.getByText(scrollTo).last().evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -129,7 +138,7 @@ for (const j of Object.values(j2)) mark(`act1 job ${j.name}: ${j.status} ${Math.
 await shot('06-pipeline-passed', `${GITLAB}/demo/demo-app/-/pipelines/${p2.id}`, { ready: 'scan', wait: 5000 });
 await live(v2);
 mark('act1 new version live');
-await shot('07-scan-log', `${GITLAB}/demo/demo-app/-/jobs/${j2.scan.id}`, { ready: 'Job succeeded', wait: 4000 });
+await shot('07-scan-log', `${GITLAB}/demo/demo-app/-/jobs/${j2.scan.id}`, { ready: 'Job succeeded', wait: 4000, scrollTo: /ubuntu 26\.04/ });
 await settled();
 mark('act1 rollout finished');
 await shot('08-harbor', `${HARBOR}/harbor/projects`, { ready: 'demo', wait: 2500 });
