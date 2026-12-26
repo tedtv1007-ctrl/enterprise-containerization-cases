@@ -30,6 +30,7 @@
 實踐企業級安全、觀測性與自動化運維。
 - [以 Argo CD 一次部署平台元件 (GitOps)](./gitops/README.md)
 - [CI/CD 範例應用:從推送程式到自動上線](./samples/cicd/README.md)
+- [Demo 腳本(附截圖):自動掃描、部署與復原](./docs/04-stage-3-enterprise/cicd-demo-walkthrough.md)
 - **流量治理**：APISIX API Gateway (WAF / Auth)
 - **自動化運維**：ArgoCD (GitOps), MetalLB (L4 LB)
 - **安全性 (Hardening)**：Falco (Runtime Security), Trivy (CVE Scan)
